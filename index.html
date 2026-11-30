@@ -168,6 +168,8 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.8px;margin:2px 0 0}
 .row.drag{transition:none}
 .swdel{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .swdel svg{width:20px;height:20px}
+.swmove{right:96px;background:var(--dg)}
+@media (prefers-color-scheme: dark){.swmove{background:#2f6fd6}}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:30;
   background:var(--text);color:var(--bg);border-radius:14px;padding:12px 14px 12px 16px;display:flex;align-items:center;gap:16px;font-size:15px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:.25s;width:max-content;max-width:calc(100vw - 32px);line-height:1.35}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -449,6 +451,16 @@ details.tax[open] summary:after{content:"Gizle"}
     <button class="btn soft" id="tatilEkle">Tatili ekle</button>
     <button class="btn plain" id="yenidenHesapla">Dizi tarihlerini yeniden hesapla</button>
     <div class="hint">2028 dini bayram tarihleri henüz listede yok; Diyanet takvimi netleşince yukarıdan ekleyebilirsin. Bayram arifeleri ve 28 Ekim yarım gün olduğu için ödeme günü sayılır.</div>
+  </div>
+</div>
+
+<!-- move to another profile -->
+<div class="ov" id="tasiOv">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-top"><span style="width:56px"></span><h2>Hangi profile taşınsın?</h2><button class="link gray" data-close>Vazgeç</button></div>
+    <div class="hint" id="tasiHint" style="padding-top:2px"></div>
+    <div id="tasiList"></div>
   </div>
 </div>
 
@@ -840,7 +852,7 @@ function rowHtml(x,inDizi){
   const tags=(inDizi&&x.kat!=="kdv"?"":'<span class="tag '+x.kat+'">'+KAT[x.kat].t+'</span>')+(x.kat==="kdv"?"":'<span class="tag doc">'+doc+'</span>')+(sub?'<span class="tx">'+esc(sub)+'</span>':"");
   let amt='<div class="a num">'+fmt(st.done?st.total:st.kalan)+'</div>';
   amt+=st.partial?'<div class="b part">'+fmt0(st.paid)+' alındı</div>':'<div class="b">'+(st.done?"tamamı":"hesaba geçecek")+'</div>';
-  const del=x.kat==="kdv"?"":'<button class="swdel" data-swdel="'+x.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Sil</button>';
+  const del=x.kat==="kdv"?"":'<button class="swdel swmove" data-swmove="'+x.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6l6 6-6 6"/></svg>Taşı</button><button class="swdel" data-swdel="'+x.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Sil</button>';
   return '<div class="swr">'+del+
     '<div class="row'+(st.done?" done":"")+'" data-id="'+x.id+'">'+
     '<button class="ring'+(st.done?" done":"")+(late?" late":"")+'" data-chk="'+x.id+'" aria-label="Alındı">'+ringSvg(x)+'</button>'+
@@ -904,6 +916,8 @@ function delPay(id,pid){
   save(id,o);
 }
 ["months","diziView"].forEach(cid=>$(cid).addEventListener("click",e=>{
+  const sm=e.target.closest("[data-swmove]");
+  if(sm){e.stopPropagation();closeRow();tasiAc(sm.dataset.swmove);return;}
   const sd=e.target.closest("[data-swdel]");
   if(sd){e.stopPropagation();openRow=null;silGeriAl(sd.dataset.swdel);return;}
   if(Date.now()-swipeEnd<350)return;
@@ -1050,26 +1064,27 @@ $("tatilEkle").onclick=()=>{
 $("yenidenHesapla").onclick=()=>{const n=tumunuDuzenle();toast(n?n+" bölümün tarihi güncellendi":"Tüm tarihler zaten doğru");};
 
 /* ---------- swipe to delete ---------- */
-const SWW=96;let sw=null,openRow=null,swipeEnd=0;
+const SWW=96,SWMAX=192;let sw=null,openRow=null,swipeEnd=0;
 function closeRow(){if(openRow){openRow.style.transform="";openRow=null;}}
 function swBasla(target,x,y){
   const r=target.closest(".row");
   if(openRow&&r!==openRow&&!target.closest(".swdel")){closeRow();swipeEnd=Date.now();}
   if(!r||target.closest(".ring")||!r.parentNode.querySelector(".swdel"))return;
-  sw={el:r,x0:x,y0:y,lock:null,base:r===openRow?-SWW:0,t:0};
+  sw={el:r,x0:x,y0:y,lock:null,base:r===openRow?-(+r.dataset.off||SWW):0,t:0};
 }
 function swHareket(x,y){ // returns true while a horizontal swipe owns the gesture
   if(!sw)return false;
   const dx=x-sw.x0,dy=y-sw.y0;
   if(!sw.lock){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))sw.lock="x";else if(Math.abs(dy)>8){sw=null;return false;}else return false;}
-  let t=sw.base+dx; if(t>0)t=0; if(t<-SWW)t=-SWW+(t+SWW)*0.3;
+  let t=sw.base+dx; if(t>0)t=0; if(t<-SWMAX)t=-SWMAX+(t+SWMAX)*0.3;
   sw.t=t;sw.el.classList.add("drag");sw.el.style.transform="translateX("+t+"px)";
   return true;
 }
 function swEnd(){
   if(!sw)return;const s=sw;sw=null;if(s.lock!=="x")return;
   s.el.classList.remove("drag");swipeEnd=Date.now();
-  if(s.t<-SWW*0.45){if(openRow&&openRow!==s.el)closeRow();s.el.style.transform="translateX(-"+SWW+"px)";openRow=s.el;}
+  if(s.t<-SWW*0.45){if(openRow&&openRow!==s.el)closeRow();const off=s.t<-(SWW+SWW*0.4)?SWMAX:SWW; // short pull: delete · full pull: move + delete
+    s.el.dataset.off=off;s.el.style.transform="translateX(-"+off+"px)";openRow=s.el;}
   else{s.el.style.transform="";if(openRow===s.el)openRow=null;}
 }
 // touch: claim the gesture once it is clearly sideways, so the scrolling list can't cancel it (iPhone)
@@ -1484,6 +1499,7 @@ function renderDetail(){
      '<div class="cl"><span>Ödeme tarihi</span><span>'+GUN[parse(x.odeme).getDay()]+', '+nice(x.odeme)+'</span></div>'+notKural(x)+'</div>';
   if(x.belgeNo||x.belgeTarih)h+='<div class="calc">'+(x.belgeNo?'<div class="cl"><span>Belge no</span><span>'+esc(x.belgeNo)+'</span></div>':"")+(x.belgeTarih?'<div class="cl"><span>Belge tarihi</span><span>'+nice(x.belgeTarih)+'</span></div>':"")+'</div>';
   if(x.pdf)h+='<button class="btn plain" id="pdfAc">📄 Belgeyi aç</button>';
+  if(x.kat!=="kdv")h+='<button class="btn plain" id="tasiBtn">→ Başka profile taşı</button>';
   if(!st.done&&x.odeme)h+='<button class="btn plain" id="icsOne">📅 '+(x.icsDate===x.odeme?"Takvimde ✓ · tekrar ekle":x.icsDate?"Takvimdeki tarihi güncelle":"Takvim'e ekle")+'</button>';
   if(mcpNs){
     const need=gIhtiyac(x);
@@ -1493,6 +1509,7 @@ function renderDetail(){
     } else h+='<button class="btn plain" id="gcalOne">📅 Google Takvim\'e ekle</button>';
   }
   $("detBody").innerHTML=h;
+  const tb=$("tasiBtn");if(tb)tb.onclick=()=>tasiAc(detId);
   const pa=$("pdfAc");if(pa)pa.onclick=()=>pdfAc(detId,(raw.belgeNo||"belge")+".pdf");
   const ib=$("icsOne");if(ib)ib.onclick=()=>icsAc([[detId,Object.assign({kat:"diger"},items[detId])]],"alacak.ics").then(()=>renderDetail());
   const gb=$("gcalOne");if(gb&&!gb.disabled)gb.onclick=async()=>{gb.textContent="Ekleniyor…";gb.disabled=true;
@@ -1747,6 +1764,36 @@ $("pfSil").onclick=()=>{
   PROF.liste=PROF.liste.filter(p=>p.id!==PROF.aktif);PROF.aktif=PROF.liste[0].id;profKaydet();location.reload();
 };
 renderProfChip();
+
+/* ================= move a receivable to another profile ================= */
+let tasiId=null;
+const pkOf=(pid,base)=>pid==="p0"?base:base+"."+pid;
+function tasiAc(id){
+  const x=items[id];if(!x)return;tasiId=id;
+  const L=PROF.liste.filter(p=>p.id!==PROF.aktif);
+  $("tasiHint").textContent=L.length?"Kayıt, tahsilatları ve belgesiyle birlikte seçtiğin profile geçer. Şirkete taşınırsa şirket faturasına, şahsa taşınırsa serbest meslek makbuzuna döner; brüt tutar aynı kalır.":"Taşıyabilmek için önce ikinci bir profil ekle: başlığın altındaki profil tuşu → Yeni profil.";
+  $("tasiList").innerHTML=L.map(p=>'<button class="prow" data-tpid="'+p.id+'"><span><b>'+esc(p.ad)+'</b><small>'+({sahis:"Şahıs · serbest meslek makbuzu olur",as:"Anonim şirket · fatura olur",ltd:"Limited şirket · fatura olur"}[p.tur])+'</small></span><span class="ck">›</span></button>').join("");
+  open("tasiOv");
+}
+$("tasiList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-tpid]");if(!b||!tasiId||!items[tasiId])return;
+  const hedef=PROF.liste.find(p=>p.id===b.dataset.tpid),id=tasiId,x=Object.assign({kat:"diger"},items[id]),h=hesapla(x),sirket=hedef.tur!=="sahis";
+  const o=Object.assign({},x,{giris:"brut",tutar:h.brut,tur:sirket?"fatura":"smm",stopaj:!sirket});
+  delete o.stpTL;delete o.icsDate;
+  if(x.kat==="dizi"){ // episode fields only make sense in a personal profile
+    if(sirket){o.kat="diger";o.aciklama=[(x.dizi||""),(x.bolum!=null?x.bolum+". Bölüm":""),x.aciklama||""].filter(Boolean).join(" · ");
+      ["dizi","bolum","seri","cuma","kdvAyri","ham"].forEach(k=>delete o[k]);}
+  }
+  const st=durum(o);o.alindi=st.done;o.alinmaTarihi=st.done?st.lastPay:null;
+  let T={};try{T=JSON.parse(localStorage.getItem(pkOf(hedef.id,"alacaklar.v1"))||"{}")}catch(_){}
+  T[id]=o;
+  try{localStorage.setItem(pkOf(hedef.id,"alacaklar.v1"),JSON.stringify(T));}catch(err){toast("Taşınamadı: telefonda yer kalmadı");return;}
+  if(x.pdf){try{const buf=await pdfAl(id);if(buf){const d=await idb();await new Promise((res,rej)=>{const t=d.transaction("f","readwrite");t.objectStore("f").put(buf,hedef.id+":"+id);t.objectStore("f").delete(PROF.aktif+":"+id);t.oncomplete=res;t.onerror=()=>rej(t.error);});}}catch(_){}}
+  const eski=items[id];close("tasiOv");close("detOv");remove(id);tasiId=null;
+  toast("\""+hedef.ad+"\" profiline taşındı",()=>{ // undo: take it back out of the target profile
+    try{const G=JSON.parse(localStorage.getItem(pkOf(hedef.id,"alacaklar.v1"))||"{}");delete G[id];localStorage.setItem(pkOf(hedef.id,"alacaklar.v1"),JSON.stringify(G));}catch(_){}
+    save(id,eski);});
+});
 
 /* ================= stored PDFs (IndexedDB) ================= */
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("alacaklarim-pdf",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
