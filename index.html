@@ -75,6 +75,26 @@ header{padding:10px 2px 16px;display:flex;justify-content:space-between;align-it
 .ytot div{background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--shadow);font-size:12px;color:var(--sub);font-weight:600}
 .ytot b{display:block;font-size:17px;color:var(--text);margin-top:3px;font-variant-numeric:tabular-nums}
 .ytot div.full{grid-column:1/-1}
+.pchip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--card);color:var(--text);box-shadow:var(--shadow);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;margin-top:6px;max-width:100%}
+.pchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+header>div:first-child{min-width:0;flex:1}
+.pchip small{color:var(--sub);font-weight:600}
+.prow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--card);border-radius:16px;padding:14px;margin-bottom:8px;box-shadow:var(--shadow);cursor:pointer;color:var(--text);text-align:left;font-size:16px}
+.prow.on{outline:2px solid var(--accent)}
+.prow b{display:block}.prow small{color:var(--sub);font-size:13px}
+.prow .ck{margin-left:auto;color:var(--accent);font-weight:800}
+.dl{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dl:last-child{border-bottom:0}
+.dl.on{background:var(--accent-soft);font-weight:700}
+.dl span:first-child{color:var(--sub)}.dl.on span:first-child{color:var(--accent2)}
+.grow{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.grow:last-child{border-bottom:0}
+.grow .gm{flex:1;min-width:0}.grow .gm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow .gm small{color:var(--sub);font-size:12px}
+.grow .ga{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grow .ga small{display:block;color:var(--sub);font-weight:500;font-size:11px}
+.grow .x{border:0;background:var(--line);color:var(--sub);width:26px;height:26px;border-radius:50%;cursor:pointer;flex:0 0 26px}
+.warn{background:var(--amber-soft);color:var(--amber);font-size:13px;line-height:1.45;padding:10px 12px;border-radius:12px;margin-bottom:12px}
 .gstat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
 .gstat div{background:var(--card);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow);font-size:12px;color:var(--sub);font-weight:600}
 .gstat b{display:block;font-size:22px;color:var(--text);margin-bottom:2px}
@@ -307,7 +327,8 @@ details.tax[open] summary:after{content:"Gizle"}
     <div>
       <div class="date" id="today"></div>
       <h1 id="title">Alacaklarım</h1>
-      <div class="sync" id="sync"><i></i><span>Yükleniyor…</span></div>
+      <div class="sync" id="sync"><i></i><span>Yükleniyor…</span></div><br>
+      <button class="pchip" id="profBtn"><span id="profAd"></span><small id="profTur"></small>▾</button>
     </div>
     <div class="hbtns">
       <button class="hbtn" id="vergiOpen" aria-label="Vergi özeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></button>
@@ -348,12 +369,31 @@ details.tax[open] summary:after{content:"Gizle"}
     <div class="grab"></div>
     <div class="sh-top"><span style="width:56px"></span><h2>Vergi Özeti</h2><button class="link" data-close>Bitti</button></div>
     <div class="yr"><button id="yPrev">‹</button><b id="yLbl"></b><button id="yNext">›</button></div>
-    <div class="ytot" id="yTot"></div>
-    <div class="glabel">Serbest meslek (şahsi) · aylık</div>
+    <div id="vAna"></div>
+    <div class="glabel">Geçici vergi · 3 aylık dönemler</div>
+    <div class="grp"><table class="vt" id="vtGec"></table></div>
+    <div class="glabel">KDV beyanı · aylık</div>
+    <div class="grp"><table class="vt" id="vtKdv"></table></div>
+    <div class="glabel" id="vtGelLbl">Gelir · aylık</div>
     <div class="grp"><table class="vt" id="vtSmm"></table></div>
-    <div class="glabel">Şirket faturaları · aylık</div>
-    <div class="grp"><table class="vt" id="vtFat"></table></div>
-    <div class="hint">Hesap, parayı aldığın tarihe göre yapılır (kısmi ödemeler oranlanır). Serbest meslekte vergi tahsilatta doğduğu için bu doğru temeldir. Şirket faturalarında KDV fatura tarihinde doğar; fatura tarihi ödeme gününden farklıysa ay kayabilir. Stopaj yıllık gelir vergisi beyannamesinde ödenecek vergiden düşülür. Kesin rakamlar için mali müşavirinle teyit et.</div>
+    <div class="glabel">Gider faturaları</div>
+    <div id="giderList"></div>
+    <button class="btn plain" id="giderPdf">📄 Fatura PDF'i yükle</button>
+    <div class="glabel">Muhtasar · senin kestiğin stopajlar</div>
+    <div id="muhList"></div>
+    <div class="grp">
+      <div class="f"><label>Ay</label><select id="muhAy"></select></div>
+      <div class="f"><label>Ödeme türü</label><select id="muhTur"><option value="smm">Serbest meslek ödemesi (%20)</option><option value="kira">İşyeri kirası (%20)</option></select></div>
+      <div class="f"><label>Brüt tutar</label><input id="muhBrut" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <button class="btn plain" id="muhEkle">Stopajlı ödeme ekle</button>
+    <div class="glabel">Damga vergisi hesabı</div>
+    <div class="grp">
+      <div class="f"><label>Kâğıt türü</label><select id="dmTur"><option value="9.48">Sözleşme (binde 9,48)</option><option value="1.89">Kira sözleşmesi (binde 1,89)</option></select></div>
+      <div class="f"><label>Sözleşme bedeli</label><input id="dmTutar" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div class="preview" id="dmSonuc" style="padding:0 6px 12px"></div>
+    <div class="hint" id="vHint"></div>
     <div class="glabel">Mali müşavir için dosya</div>
     <div class="grp"><div class="f"><label>Ay</label><select id="csvAy"></select></div></div>
     <div class="err" id="csvErr"></div>
@@ -376,6 +416,19 @@ details.tax[open] summary:after{content:"Gizle"}
     <div class="gstat" id="gcalStat"></div>
     <div class="gmsg" id="gcalMsg"></div>
     <button class="btn primary" id="icsAll">Bekleyen ödemeleri Takvim'e ekle</button>
+    <button class="btn danger" id="icsSilBtn">Takvimden sil</button>
+    <div id="icsSilRehber" style="display:none">
+      <div class="glabel">Takvimden silme</div>
+      <div class="calc" style="padding:12px 16px;font-size:14px;line-height:1.55">
+        <b>Hepsini silmenin en kolay yolu:</b> eklerken ayrı bir takvim seç.<br>
+        1. Takvim uygulaması → altta <b>Takvimler</b> → <b>Takvim Ekle</b> → adı <b>Alacaklarım</b>.<br>
+        2. Buradan "Takvim'e ekle" dediğinde açılan ekranda takvim olarak <b>Alacaklarım</b>'ı seçip <b>Tümünü Ekle</b>.<br>
+        3. Silmek istediğinde: Takvimler → Alacaklarım'ın yanındaki <b>ⓘ</b> → <b>Takvimi Sil</b>. Bütün ödeme etkinlikleri tek seferde gider; istersen sonra yeniden eklersin.<br><br>
+        <b>Tek bir ödemeyi silmek için:</b> Takvim uygulamasında etkinliğe dokun → en altta <b>Etkinliği Sil</b>.
+      </div>
+      <div class="hint">Telefonun güvenlik kuralları gereği web uygulamaları Takvim'e ekleyebilir ama silemez; silme Takvim uygulamasından yapılır.</div>
+      <button class="btn plain" id="icsUnut">Takvimden sildim, işaretleri temizle</button>
+    </div>
     <div class="hint">Dokununca telefonun "Tümünü Ekle" ekranı açılır. Tarihler sonradan değişirse (tatil kayması, düzenleme) tekrar ekle: aynı ödeme ikinci kez eklenmez, tarihi güncellenir. Etkinliği silmek için Takvim uygulamasında etkinliğe dokunup "Etkinliği Sil" de.</div>
   </div>
 </div>
@@ -399,6 +452,57 @@ details.tax[open] summary:after{content:"Gizle"}
   </div>
 </div>
 
+<!-- profiles -->
+<div class="ov" id="profOv">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-top"><span style="width:56px"></span><h2>Profiller</h2><button class="link" data-close>Bitti</button></div>
+    <div class="hint" style="padding-top:2px">Her profilin alacakları, faturaları ve vergi hesabı ayrıdır. Birine dokununca o profile geçersin.</div>
+    <div id="profList"></div>
+    <div class="glabel" id="profFormLbl">Yeni profil</div>
+    <div class="grp">
+      <div class="f"><label>Ad / unvan</label><input id="pfAd" placeholder="Örn. Self Made Dijital Medya A.Ş." autocomplete="off"></div>
+      <div class="f"><label>Tür</label><select id="pfTur"><option value="sahis">Şahıs · serbest meslek</option><option value="as">Anonim şirket (A.Ş.)</option><option value="ltd">Limited şirket (Ltd. Şti.)</option></select></div>
+      <div class="f"><label>VKN / TCKN</label><input id="pfVkn" inputmode="numeric" placeholder="İsteğe bağlı" autocomplete="off"></div>
+    </div>
+    <div class="hint">VKN ya da TCKN yazarsan, yüklediğin faturanın gelir mi gider mi olduğunu uygulama kendisi anlar.</div>
+    <div class="err" id="pfErr"></div>
+    <button class="btn primary" id="pfKaydet">Profili oluştur</button>
+    <button class="btn plain" id="pfDuzenle">Açık profili düzenle</button>
+    <button class="btn danger" id="pfSil" style="display:none">Açık profili sil</button>
+  </div>
+</div>
+
+<!-- document review -->
+<div class="ov" id="belgeOv">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh-top"><button class="link gray" data-close>Vazgeç</button><h2>Belgeyi kontrol et</h2><button class="link" id="blKaydet">Kaydet</button></div>
+    <div id="blWarn"></div>
+    <div class="seg" id="blYon"><button data-y="gelir" class="on">Gelir · ben kestim</button><button data-y="gider">Gider · bana kesildi</button></div>
+    <div class="seg" id="blTur"><button data-t="fatura" class="on">Fatura</button><button data-t="smm">Serbest Meslek Makbuzu</button></div>
+    <div class="grp">
+      <div class="f"><label id="blKimLbl">Kime kesildi</label><input id="blKim" autocomplete="off"></div>
+      <div class="f"><label>Açıklama</label><input id="blAcik" placeholder="İsteğe bağlı" autocomplete="off"></div>
+      <div class="f"><label>Belge no</label><input id="blNo" autocomplete="off"></div>
+      <div class="f"><label>Belge tarihi</label><input type="date" id="blTarih"></div>
+    </div>
+    <div class="glabel">Tutarlar (belgeden okundu, düzeltebilirsin)</div>
+    <div class="grp">
+      <div class="f"><label id="blMatLbl">Matrah (KDV hariç)</label><input id="blMat" class="big num" inputmode="decimal"></div>
+      <div class="f"><label>KDV</label><input id="blKdv" inputmode="decimal"></div>
+      <div class="f" id="blTevRow"><label>KDV tevkifatı</label><input id="blTev" inputmode="decimal"></div>
+      <div class="f" id="blStpRow"><label>Gelir vergisi stopajı</label><input id="blStp" inputmode="decimal"></div>
+    </div>
+    <div class="calc" id="blOzet"></div>
+    <div class="grp" id="blVadeGrp"><div class="f"><label>Vade (gün)</label><input id="blVade" inputmode="numeric" value="30"></div></div>
+    <div class="grp" id="blDusGrp" style="display:none"><div class="f"><label>İşle ilgili, vergiden düş</label><label class="sw"><input type="checkbox" id="blDus"><span></span></label></div></div>
+    <div class="hint" id="blHint"></div>
+    <div class="err" id="blErr"></div>
+  </div>
+</div>
+<input type="file" id="pdfDosya" accept="application/pdf,.pdf" style="display:none">
+
 <!-- choose -->
 <div class="ov" id="pickOv">
   <div class="sheet">
@@ -406,6 +510,7 @@ details.tax[open] summary:after{content:"Gizle"}
     <div class="sh-top"><span style="width:56px"></span><h2>Ne ekliyorsun?</h2><button class="link gray" data-close>Vazgeç</button></div>
     <button class="act" data-k="dizi"><span class="ic" style="background:var(--dz-soft)">🎬</span><span><b>Dizi Bölüm Ödemesi</b><span class="s">Serbest meslek makbuzu · bölüm numaralı</span></span><span class="chev">›</span></button>
     <button class="act" data-k="reklam"><span class="ic" style="background:var(--rk-soft)">📣</span><span><b>Reklam</b><span class="s">Marka işbirliği · şirket faturası</span></span><span class="chev">›</span></button>
+    <button class="act" id="pdfPick"><span class="ic" style="background:var(--amber-soft)">📄</span><span><b>Fatura / Makbuz PDF'i</b><span class="s">e-Fatura, e-Arşiv, e-SMM · kendiliğinden okunur</span></span><span class="chev">›</span></button>
     <button class="act" data-k="diger"><span class="ic" style="background:var(--dg-soft)">🧾</span><span><b>Diğer</b><span class="s">SMM ya da fatura, sen seç</span></span><span class="chev">›</span></button>
   </div>
 </div>
@@ -548,7 +653,8 @@ function hesapla(it){
   if(it.giris==="net") brut=v/(1-s);
   else if(it.giris==="tahsil") brut=v/(1-s+k*(1-t));
   else brut=v;
-  const kdv=brut*k, tevk=kdv*t, stp=brut*s;
+  let kdv=brut*k, tevk=kdv*t, stp=brut*s;
+  if(it.giris==="brut"){if(it.kdvTL!=null){kdv=+it.kdvTL;tevk=kdv*t;}if(it.tevkTL!=null)tevk=+it.tevkTL;if(it.stpTL!=null)stp=+it.stpTL;}
   const ayri=kdvAyriMi(it)?kdv-tevk:0;
   const tahsil=brut+kdv-tevk-stp-ayri;
   return {brut:r2(brut),kdv:r2(kdv),tevk:r2(tevk),stp:r2(stp),tahsil:r2(tahsil),odenecekKdv:r2(kdv-tevk),net:r2(brut-stp),k,t,s,ayriKdv:r2(ayri)};
@@ -571,7 +677,17 @@ function durum(x){
 
 /* storage */
 let items={},store=null,mode="loading";
-const LS="alacaklar.v1";
+const PKEY="alacaklar.profiller";
+let PROF=(()=>{try{const p=JSON.parse(localStorage.getItem(PKEY));if(p&&Array.isArray(p.liste)&&p.liste.length){if(!p.liste.some(x=>x.id===p.aktif))p.aktif=p.liste[0].id;return p;}}catch(e){}
+  return {aktif:"p0",liste:[{id:"p0",ad:"Kişisel",tur:"sahis",vkn:""}]};})();
+const prof=()=>PROF.liste.find(p=>p.id===PROF.aktif)||PROF.liste[0];
+const sirketMi=()=>prof().tur!=="sahis";
+const pk=base=>PROF.aktif==="p0"?base:base+"."+PROF.aktif; // first profile keeps the original keys, so old data stays where it is
+function profKaydet(){try{localStorage.setItem(PKEY,JSON.stringify(PROF))}catch(e){}}
+const TURAD={sahis:"Şahıs",as:"A.Ş.",ltd:"Ltd."};
+let giderler=(()=>{try{return JSON.parse(localStorage.getItem(pk("alacaklar.gider"))||"[]")}catch(e){return[]}})();
+function giderKaydet(){try{localStorage.setItem(pk("alacaklar.gider"),JSON.stringify(giderler))}catch(e){}}
+const LS=pk("alacaklar.v1");
 function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
 function newId(){return "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
@@ -623,7 +739,7 @@ async function init(){
       if(ilk&&!snap.metadata.fromCache){ilk=false;const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi cuma/tatil kuralına göre güncellendi");kdvPlanla();}},
       ()=>showBanner("Senkron durdu. Sayfayı yenile."));
   } else {
-    mode="local";items=lsLoad();try{ayar=Object.assign({tatiller:[]},JSON.parse(localStorage.getItem("alacaklar.ayar")||"{}"));}catch(e){}
+    mode="local";items=lsLoad();try{ayar=Object.assign({tatiller:[]},JSON.parse(localStorage.getItem(pk("alacaklar.ayar"))||"{}"));}catch(e){}
     setSync(true,"Bu telefonda saklanıyor");render();
     const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi cuma/tatil kuralına göre güncellendi");kdvPlanla();
   }
@@ -903,7 +1019,7 @@ function tumunuDuzenle(){
 }
 async function ayarKaydet(){
   if(mode==="db"){try{await store.col.doc("_ayarlar").set(ayar);}catch(e){showBanner("Tatil listesi kaydedilemedi.");}}
-  else{try{localStorage.setItem("alacaklar.ayar",JSON.stringify(ayar))}catch(e){}}
+  else{try{localStorage.setItem(pk("alacaklar.ayar"),JSON.stringify(ayar))}catch(e){}}
 }
 function renderTatil(){
   const T=toStr(today());const y0=+T.slice(0,4);
@@ -936,26 +1052,34 @@ $("yenidenHesapla").onclick=()=>{const n=tumunuDuzenle();toast(n?n+" bölümün 
 /* ---------- swipe to delete ---------- */
 const SWW=96;let sw=null,openRow=null,swipeEnd=0;
 function closeRow(){if(openRow){openRow.style.transform="";openRow=null;}}
-document.addEventListener("pointerdown",e=>{
-  const r=e.target.closest(".row");
-  if(openRow&&r!==openRow&&!e.target.closest(".swdel")){closeRow();swipeEnd=Date.now();}
-  if(!r||e.target.closest(".ring")||!r.parentNode.querySelector(".swdel"))return;
-  sw={el:r,x0:e.clientX,y0:e.clientY,lock:null,base:r===openRow?-SWW:0,t:0};
-},{passive:true});
-document.addEventListener("pointermove",e=>{
-  if(!sw)return;
-  const dx=e.clientX-sw.x0,dy=e.clientY-sw.y0;
-  if(!sw.lock){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))sw.lock="x";else if(Math.abs(dy)>8){sw=null;return;}else return;}
+function swBasla(target,x,y){
+  const r=target.closest(".row");
+  if(openRow&&r!==openRow&&!target.closest(".swdel")){closeRow();swipeEnd=Date.now();}
+  if(!r||target.closest(".ring")||!r.parentNode.querySelector(".swdel"))return;
+  sw={el:r,x0:x,y0:y,lock:null,base:r===openRow?-SWW:0,t:0};
+}
+function swHareket(x,y){ // returns true while a horizontal swipe owns the gesture
+  if(!sw)return false;
+  const dx=x-sw.x0,dy=y-sw.y0;
+  if(!sw.lock){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))sw.lock="x";else if(Math.abs(dy)>8){sw=null;return false;}else return false;}
   let t=sw.base+dx; if(t>0)t=0; if(t<-SWW)t=-SWW+(t+SWW)*0.3;
   sw.t=t;sw.el.classList.add("drag");sw.el.style.transform="translateX("+t+"px)";
-},{passive:true});
+  return true;
+}
 function swEnd(){
   if(!sw)return;const s=sw;sw=null;if(s.lock!=="x")return;
   s.el.classList.remove("drag");swipeEnd=Date.now();
   if(s.t<-SWW*0.45){if(openRow&&openRow!==s.el)closeRow();s.el.style.transform="translateX(-"+SWW+"px)";openRow=s.el;}
   else{s.el.style.transform="";if(openRow===s.el)openRow=null;}
 }
-document.addEventListener("pointerup",swEnd);document.addEventListener("pointercancel",swEnd);
+// touch: claim the gesture once it is clearly sideways, so the scrolling list can't cancel it (iPhone)
+document.addEventListener("touchstart",e=>{if(e.touches.length!==1){sw=null;return;}const t=e.touches[0];swBasla(e.target,t.clientX,t.clientY);},{passive:true});
+document.addEventListener("touchmove",e=>{if(!sw)return;const t=e.touches[0];if(swHareket(t.clientX,t.clientY)&&e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener("touchend",swEnd);document.addEventListener("touchcancel",swEnd);
+// mouse / pen
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")return;swBasla(e.target,e.clientX,e.clientY);},{passive:true});
+document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;swHareket(e.clientX,e.clientY);},{passive:true});
+document.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")swEnd();});document.addEventListener("pointercancel",e=>{if(e.pointerType!=="touch")swEnd();});
 let toastT=null,toastFn=null;
 function toast(msg,undo){
   $("toastTx").textContent=msg;toastFn=undo;$("toastBtn").style.display=undo?"":"none";
@@ -976,29 +1100,105 @@ function tahsilatSatirlari(){ // one row per received payment, tax split pro-rat
   });
   return out.sort((a,b)=>(a.tarih||"").localeCompare(b.tarih||""));
 }
+/* ---------- tax tables (ücret dışı gelir vergisi tarifesi) ---------- */
+const TARIFE={2025:[[158000,.15],[330000,.20],[800000,.27],[4300000,.35],[Infinity,.40]],
+              2026:[[190000,.15],[400000,.20],[1000000,.27],[5300000,.35],[Infinity,.40]]};
+const KV_ORAN=.25, GECICI_GV=.15, DAMGA_AZAMI={2026:29115961.10};
+function tarifeYili(y){const ys=Object.keys(TARIFE).map(Number).sort();let s=ys[0];ys.forEach(k=>{if(k<=y)s=k;});return s;}
+function tarife(y){return TARIFE[tarifeYili(y)];}
+function gvHesap(m,y){let v=0,alt=0;for(const[ust,o]of tarife(y)){if(m>alt)v+=(Math.min(m,ust)-alt)*o;alt=ust;}return v;}
+function dilimBul(m,y){const T=tarife(y);let alt=0;for(let i=0;i<T.length;i++){if(m<=T[i][0]||i===T.length-1)return{i,oran:T[i][1],alt,ust:T[i][0],kalan:T[i][0]-m};alt=T[i][0];}}
+function vergiHesap(yil){
+  const sirket=sirketMi();
+  const mk=()=>({gelir:0,stp:0,kdvH:0,kdvT:0,beyan:0,gider:0,kdvI:0,alinan:0,n:0});
+  const A=[...Array(12)].map(mk);let kAl=0,bekBrut=0,bekStp=0,bekN=0;
+  const R=tahsilatSatirlari().filter(r=>r.tarih&&+r.tarih.slice(0,4)===yil);
+  if(sirket){ // companies: accrual, by invoice date
+    Object.values(items).forEach(o=>{const x=Object.assign({kat:"diger"},o);if(x.kat==="kdv")return;
+      const t=x.belgeTarih||x.baslangic||x.odeme;if(!t||+t.slice(0,4)!==yil)return;
+      const h=hesapla(x),m=A[+t.slice(5,7)-1];m.gelir+=h.brut;m.kdvH+=h.kdv;m.kdvT+=h.tevk;m.beyan+=h.odenecekKdv;m.stp+=h.stp;m.n++;});
+    R.forEach(r=>{A[+r.tarih.slice(5,7)-1].alinan+=r.alinan;});
+  } else { // self-employed: cash basis, by collection date
+    R.forEach(r=>{const m=A[+r.tarih.slice(5,7)-1];m.alinan+=r.alinan;if(r.kdvTahsil){kAl+=r.alinan;return;}
+      m.gelir+=r.brut;m.stp+=r.stp;m.kdvH+=r.kdv;m.kdvT+=r.tevk;m.beyan+=r.beyanKdv;m.n++;});
+    Object.values(items).forEach(o=>{const x=Object.assign({kat:"diger"},o);if(x.kat==="kdv"||!x.odeme||+x.odeme.slice(0,4)!==yil)return;
+      const st=durum(x);if(st.done||!(st.total>0))return;const h=hesapla(x),f=st.kalan/st.total;bekBrut+=h.brut*f;bekStp+=h.stp*f;bekN++;});
+  }
+  giderler.forEach(g=>{if(!g.dus||!g.tarih||+g.tarih.slice(0,4)!==yil)return;const m=A[+g.tarih.slice(5,7)-1];m.gider+=+g.matrah||0;m.kdvI+=+g.kdv||0;});
+  let dev=0;A.forEach(m=>{const net=m.beyan-m.kdvI-dev;m.kdvOde=Math.max(0,net);dev=Math.max(0,-net);m.kdvDev=dev;});
+  const nQ=yil>=2026?4:3,Q=[];let cumK=0,cumS=0,paid=0;
+  for(let q=0;q<4;q++){for(let i=q*3;i<q*3+3;i++){cumK+=A[i].gelir-A[i].gider;cumS+=A[i].stp;}
+    const mat=Math.max(0,cumK),hes=mat*(sirket?KV_ORAN:GECICI_GV),ode=q<nQ?Math.max(0,hes-cumS-paid):0;
+    Q.push({mat,hes,stp:cumS,ode,var:q<nQ});paid+=ode;}
+  const T=mk();T.kdvOde=0;A.forEach(m=>{Object.keys(T).forEach(k=>T[k]+=m[k]||0);});
+  const matrah=Math.max(0,T.gelir-T.gider);
+  const vergi=sirket?matrah*KV_ORAN:gvHesap(matrah,yil);
+  const o={yil,sirket,A,Q,T,kAl,matrah,vergi,gecici:paid,kalan:vergi-T.stp-paid,devreden:dev,bekBrut,bekStp,bekN};
+  if(!sirket){o.dilim=dilimBul(matrah,yil);const mp=matrah+bekBrut;o.matrahP=mp;o.vergiP=gvHesap(mp,yil);o.dilimP=dilimBul(mp,yil);}
+  return o;
+}
 function renderVergi(){
-  const R=tahsilatSatirlari().filter(r=>r.tarih&&+r.tarih.slice(0,4)===vYil);
+  const V=vergiHesap(vYil),p=prof(),S=V.sirket;
   $("yLbl").textContent=vYil;
-  const mk=()=>({brut:0,kdv:0,stp:0,beyan:0,net:0,alinan:0,n:0});
-  const smm=[...Array(12)].map(mk),fat=[...Array(12)].map(mk),ts=mk(),tf=mk();
-  let kAl=0;
-  R.forEach(r=>{if(r.kdvTahsil){kAl+=r.alinan;return;}const m=+r.tarih.slice(5,7)-1;const A=r.x.tur==="smm"?smm:fat,T=r.x.tur==="smm"?ts:tf;
-    [A[m],T].forEach(o=>{o.brut+=r.brut;o.kdv+=r.kdv;o.stp+=r.stp;o.beyan+=r.beyanKdv;o.net+=r.net;o.alinan+=r.alinan;o.n++;});});
-  $("yTot").innerHTML='<div>Serbest meslek brüt<b>'+fmt(ts.brut)+'</b></div><div>Kesilen stopaj (mahsup)<b>'+fmt(ts.stp)+'</b></div>'+
-    '<div>Beyan edilecek KDV (SMM)<b>'+fmt(ts.beyan)+'</b></div><div>Şirket faturaları matrah<b>'+fmt(tf.brut)+'</b></div>'+
-    (kAl>EPS?'<div class="full">Yapımcıdan ayrıca alınan KDV<b>'+fmt(kAl)+'</b></div>':"")+
-    '<div class="full">Bu yıl hesabına geçen toplam<b>'+fmt(ts.alinan+tf.alinan+kAl)+'</b></div>';
-  const curM=(new Date().getFullYear()===vYil)?new Date().getMonth():-1;
-  const tbl=(A,T,cols)=>'<tr><th>Ay</th>'+cols.map(c=>'<th>'+c[0]+'</th>').join("")+'</tr>'+
-    A.map((o,i)=>'<tr class="'+(i===curM?"cur ":"")+(o.n?"":"empty")+'"><td>'+AYLAR[i]+'</td>'+cols.map(c=>'<td>'+(o.n?fmt0(o[c[1]]):"—")+'</td>').join("")+'</tr>').join("")+
-    '<tr class="tot"><td>Toplam</td>'+cols.map(c=>'<td>'+fmt0(T[c[1]])+'</td>').join("")+'</tr>';
-  $("vtSmm").innerHTML=tbl(smm,ts,[["Brüt","brut"],["Stopaj","stp"],["KDV beyan","beyan"]]);
-  $("vtFat").innerHTML=tbl(fat,tf,[["Matrah","brut"],["KDV","kdv"],["KDV beyan","beyan"]]);
-  const sel=$("csvAy");const prev=sel.value;
-  sel.innerHTML=AYLAR.map((a,i)=>'<option value="'+vYil+"-"+pad(i+1)+'">'+a+" "+vYil+'</option>').join("");
-  sel.value=prev&&prev.startsWith(vYil+"-")?prev:(vYil+"-"+pad(curM>=0?curM+1:12));
+  const pct=o=>"%"+Math.round(o*100);
+  let h='<div class="hero" style="margin-bottom:12px"><div class="l">'+esc(p.ad)+' · '+vYil+' '+(S?"kurumlar vergisi":"yıllık gelir vergisi")+' (tahmini)</div><div class="v num">'+fmt(V.vergi)+'</div>'+
+    '<div class="s">Matrah '+fmt(V.matrah)+(S?" · oran %25":" · ortalama oran %"+(V.matrah?(V.vergi/V.matrah*100).toFixed(1).replace(".",","):"0"))+'</div>'+
+    '<div class="hstats" style="grid-template-columns:1fr 1fr"><div class="hs"><div class="a">'+(S?"Vergi oranı":"Vergi dilimin")+'</div><div class="b">'+(S?"%25 sabit":pct(V.dilim.oran)+" dilimi")+'</div></div>'+
+    '<div class="hs'+(V.kalan>EPS?" red":"")+'"><div class="a">'+(V.kalan>=0?(S?"Nisan'da ödenecek":"Mart'ta ödenecek"):"İade / mahsup")+'</div><div class="b num">'+fmt(Math.abs(V.kalan))+'</div></div></div></div>';
+  h+='<div class="calc"><div class="cl"><span>'+(S?"Kesilen faturalar (KDV hariç)":"Tahsil edilen brüt kazanç")+'</span><span>'+fmt(V.T.gelir)+'</span></div>'+
+    (V.T.gider>EPS?'<div class="cl minus"><span>− Düşülen giderler</span><span>'+fmt(V.T.gider)+'</span></div>':"")+
+    '<div class="cl"><span>Vergi matrahı</span><span>'+fmt(V.matrah)+'</span></div>'+
+    '<div class="cl"><span>Hesaplanan '+(S?"kurumlar vergisi":"gelir vergisi")+'</span><span>'+fmt(V.vergi)+'</span></div>'+
+    (V.T.stp>EPS?'<div class="cl minus"><span>− Kesilen stopaj (mahsup)</span><span>'+fmt(V.T.stp)+'</span></div>':"")+
+    (V.gecici>EPS?'<div class="cl minus"><span>− Geçici vergi (yıl içinde ödenen)</span><span>'+fmt(V.gecici)+'</span></div>':"")+
+    '<div class="cl tot"><span>'+(V.kalan>=0?"Beyanda ödenecek":"İade / mahsup edilecek")+'</span><span>'+fmt(Math.abs(V.kalan))+'</span></div>'+
+    '<div class="cl info"><span>Bu yıl hesaba geçen toplam</span><span>'+fmt(V.T.alinan)+'</span></div>'+
+    (V.kAl>EPS?'<div class="cl info"><span>Bunun içinde yapımcıdan alınan KDV</span><span>'+fmt(V.kAl)+'</span></div>':"")+'</div>';
+  if(!S){
+    const T=tarife(vYil);let alt=0;
+    h+='<div class="glabel">Gelir vergisi dilimleri · '+tarifeYili(vYil)+' tarifesi</div><div class="grp">'+T.map((d,i)=>{
+      const ust=d[0],ic=Math.max(0,Math.min(V.matrah,ust)-alt),row='<div class="dl'+(i===V.dilim.i?" on":"")+'"><span>'+(ust===Infinity?fmt0(alt)+" üstü":(i?fmt0(alt)+" – ":"")+fmt0(ust)+(i?"":"'e kadar"))+' · '+pct(d[1])+(i===V.dilim.i?" ◀ buradasın":"")+'</span><span>'+(ic>0?fmt0(ic*d[1]):"—")+'</span></div>';alt=ust;return row;}).join("")+'</div>';
+    h+='<div class="hint">'+(V.dilim.ust===Infinity?"En üst dilimdesin: bundan sonra kazandığın her 100 TL'nin 40 TL'si gelir vergisi.":
+      "Bir sonraki dilime ("+pct(T[V.dilim.i+1][1])+") "+fmt0(V.dilim.kalan)+" kaldı. Şu an kazandığın her 100 TL'nin "+Math.round(V.dilim.oran*100)+" TL'si gelir vergisi.")+
+      (V.bekN?" Bu yıl vadesi gelen "+V.bekN+" bekleyen ödeme de tahsil edilirse matrah "+fmt0(V.matrahP)+", yıllık vergi "+fmt0(V.vergiP)+" olur"+(V.dilimP.i!==V.dilim.i?" ve "+pct(V.dilimP.oran)+" dilimine geçersin.":"; dilimin değişmez."):"")+'</div>';
+  }
+  $("vAna").innerHTML=h;
+  const curM=(new Date().getFullYear()===vYil)?new Date().getMonth():-1,curQ=curM<0?-1:Math.floor(curM/3);
+  const SON=["17 Mayıs","17 Ağustos","17 Kasım","17 Şubat "+(vYil+1)];
+  $("vtGec").innerHTML='<tr><th>Dönem</th><th>Kümülatif kâr</th><th>Ödenecek</th><th>Son gün</th></tr>'+V.Q.map((q,i)=>
+    '<tr class="'+(i===curQ?"cur ":"")+(q.mat>0?"":"empty")+'"><td>'+(i+1)+'. dönem</td><td>'+(q.mat>0?fmt0(q.mat):"—")+'</td><td>'+(q.var?(q.mat>0?fmt0(q.ode):"—"):"yok")+'</td><td>'+(q.var?SON[i]:"—")+'</td></tr>').join("")+
+    '<tr class="tot"><td>Toplam</td><td></td><td>'+fmt0(V.gecici)+'</td><td></td></tr>';
+  const tbl=(cols,tot)=>'<tr><th>Ay</th>'+cols.map(c=>'<th>'+c[0]+'</th>').join("")+'</tr>'+
+    V.A.map((o,i)=>{const dolu=cols.some(c=>Math.abs(o[c[1]]||0)>EPS);return '<tr class="'+(i===curM?"cur ":"")+(dolu?"":"empty")+'"><td>'+AYLAR[i]+'</td>'+cols.map(c=>'<td>'+(dolu?fmt0(o[c[1]]):"—")+'</td>').join("")+'</tr>';}).join("")+
+    '<tr class="tot"><td>Toplam</td>'+cols.map(c=>'<td>'+(tot[c[1]]!=null?fmt0(tot[c[1]]):"")+'</td>').join("")+'</tr>';
+  const kT={beyan:V.T.beyan,kdvI:V.T.kdvI,kdvOde:V.A.reduce((s,m)=>s+m.kdvOde,0)};
+  $("vtKdv").innerHTML=tbl([["Hesaplanan","beyan"],["İndirilecek","kdvI"],["Ödenecek","kdvOde"]],kT);
+  $("vtGelLbl").textContent=S?"Kesilen faturalar · aylık (fatura tarihine göre)":"Kazanç · aylık (tahsilat tarihine göre)";
+  $("vtSmm").innerHTML=S?tbl([["Matrah","gelir"],["KDV","kdvH"],["Tevkifat","kdvT"]],V.T):tbl([["Brüt","gelir"],["Stopaj","stp"],["KDV","beyan"]],V.T);
+  // expenses
+  const G=giderler.filter(g=>g.tarih&&+g.tarih.slice(0,4)===vYil).sort((a,b)=>b.tarih.localeCompare(a.tarih));
+  $("giderList").innerHTML=G.length?'<div class="grp">'+G.map(g=>'<div class="grow"><label class="sw"><input type="checkbox" data-gdus="'+g.id+'"'+(g.dus?" checked":"")+'><span></span></label>'+
+    '<div class="gm"><b>'+esc(g.satici||"Gider")+'</b><small>'+nice(g.tarih)+(g.no?" · "+esc(g.no):"")+(g.pdf?' · <a href="#" data-gpdf="'+g.id+'" style="color:var(--accent)">PDF</a>':"")+'</small></div>'+
+    '<div class="ga">'+fmt0(g.toplam)+'<small>KDV '+fmt0(g.kdv)+'</small></div><button class="x" data-gsil="'+g.id+'">✕</button></div>').join("")+'</div>'+
+    '<div class="hint">Anahtarı açık olan giderler matrahtan, KDV\'leri de ödenecek KDV\'den düşülür. Hangi giderin düşülebileceğine mali müşavirin karar verir; emin değilsen kapalı bırak.</div>'
+    :'<div class="hint">Bu yıl için gider faturası yok. Gider girmezsen vergi, hiç gider düşülmeden yani en yüksek haliyle hesaplanır.</div>';
+  // withholding the profile itself has to declare
+  const M=(ayar.muhtasar||[]).filter(m=>m.ay&&m.ay.startsWith(vYil+"-")).sort((a,b)=>a.ay.localeCompare(b.ay));
+  $("muhList").innerHTML=M.length?'<div class="grp">'+M.map(m=>'<div class="grow"><div class="gm"><b>'+mName(m.ay)+' · '+(m.tur==="kira"?"İşyeri kirası":"Serbest meslek ödemesi")+'</b><small>Brüt '+fmt(m.brut)+' · beyan: izleyen ayın 26\'sı</small></div>'+
+    '<div class="ga">'+fmt0(m.brut*.2)+'<small>stopaj</small></div><button class="x" data-msil="'+m.id+'">✕</button></div>').join("")+
+    '<div class="grow"><div class="gm"><b>Yıl toplamı</b></div><div class="ga">'+fmt0(M.reduce((s,m)=>s+m.brut*.2,0))+'</div></div></div>'
+    :'<div class="hint">Avukat, mali müşavir, serbest çalışan gibi kişilere ya da işyeri kirası için yaptığın ödemelerden kestiğin %20 stopajı buraya ekle; muhtasar beyannamede ödeyeceğin tutarı gösterir.</div>';
+  const optAy=AYLAR.map((a,i)=>'<option value="'+vYil+"-"+pad(i+1)+'">'+a+" "+vYil+'</option>').join("");
+  ["muhAy","csvAy"].forEach(id=>{const sel=$(id),prev=sel.value;sel.innerHTML=optAy;sel.value=prev&&prev.startsWith(vYil+"-")?prev:(vYil+"-"+pad(curM>=0?curM+1:12));});
+  $("vHint").textContent=(S
+    ?"Şirket hesabı fatura tarihine göre yapılır (tahakkuk esası). A.Ş. ve Ltd. için kurumlar vergisi oranı aynıdır: %25. Geçici vergi her dönem kümülatif kârın %25'i üzerinden hesaplanır ve yıl sonunda kurumlar vergisinden düşülür. Asgari kurumlar vergisi (%10) ve kâr dağıtımı bu hesapta yoktur."
+    :"Şahıs hesabı parayı aldığın tarihe göre yapılır (tahsil esası); kısmi ödemeler oranlanır. Geçici vergi kümülatif kârın %15'idir, kesilen stopaj ondan düşülür. Yıllık beyanname Mart'ta verilir, vergi Mart ve Temmuz'da iki taksitte ödenir.")+
+    " KDV beyanı izleyen ayın 28'ine kadar verilir. "+(vYil>=2026?"4. geçici vergi dönemi 2026'dan itibaren yeniden uygulanıyor; ":"")+
+    (tarifeYili(vYil)!==vYil?vYil+" tarifesi uygulamada tanımlı değil, "+tarifeYili(vYil)+" tarifesi kullanıldı. ":"")+
+    "Bu ekran tahmindir; beyannameyi mali müşavirin hazırlar.";
   $("csvErr").textContent="";
 }
+
 $("vergiOpen").onclick=()=>{renderVergi();open("vergiOv");};
 $("yPrev").onclick=()=>{vYil--;renderVergi();};
 $("yNext").onclick=()=>{vYil++;renderVergi();};
@@ -1029,7 +1229,7 @@ $("csvMonth").onclick=()=>{const k=$("csvAy").value;const R=tahsilatSatirlari().
 $("csvYear").onclick=()=>{const R=tahsilatSatirlari().filter(r=>r.tarih&&r.tarih.startsWith(vYil+"-"));
   if(!R.length){$("csvErr").textContent=vYil+" yılında alınmış ödeme yok.";return;}indir("tahsilatlar-"+vYil+".csv",csvTahsilat(R));};
 $("yedekAl").onclick=()=>{
-  const veri=JSON.stringify({uygulama:"alacaklarim",surum:1,tarih:new Date().toISOString(),items,ayar},null,1);
+  const veri=JSON.stringify({uygulama:"alacaklarim",surum:2,tarih:new Date().toISOString(),profil:prof(),items,ayar,giderler},null,1);
   indir("alacaklarim-yedek-"+toStr(today())+".json",veri,"application/json");
   try{localStorage.setItem("alacaklar.sonYedek",toStr(today()));}catch(e){}
 };
@@ -1041,7 +1241,7 @@ $("yedekDosya").onchange=async e=>{
     if(!d||d.uygulama!=="alacaklarim"||typeof d.items!=="object")throw 0;
     const n=Object.keys(d.items).length;
     if(Object.keys(items).length&&!confirmYedek){confirmYedek=d;$("csvErr").textContent="Bu telefondaki "+Object.keys(items).length+" kaydın yerine yedekteki "+n+" kayıt gelecek. Onaylamak için tekrar \"Yedekten yükle\"ye dokunup aynı dosyayı seç.";return;}
-    confirmYedek=null;items=d.items;ayar=Object.assign({tatiller:[]},d.ayar||{});lsSave();try{localStorage.setItem("alacaklar.ayar",JSON.stringify(ayar))}catch(_){}
+    confirmYedek=null;items=d.items;ayar=Object.assign({tatiller:[]},d.ayar||{});giderler=Array.isArray(d.giderler)?d.giderler:[];giderKaydet();lsSave();try{localStorage.setItem(pk("alacaklar.ayar"),JSON.stringify(ayar))}catch(_){}
     render();renderVergi();toast(n+" kayıt yedekten yüklendi");
   }catch(err){$("csvErr").textContent="Bu dosya bir Alacaklarım yedeği değil.";}
 };
@@ -1188,6 +1388,9 @@ renderGcal=function(){
 renderGcalBadge=function(){try{$("gcalDot").classList.toggle("on",bekleyenListe().some(([,x])=>x.icsDate&&x.icsDate!==x.odeme));}catch(e){}};
 $("gcalOpen").onclick=()=>{renderGcal();open("gcalOv");};
 $("icsAll").onclick=()=>icsAc(bekleyenListe(),"alacaklarim-odemeler.ics");
+$("icsSilBtn").onclick=()=>{const r=$("icsSilRehber");r.style.display=r.style.display==="none"?"":"none";if(r.style.display==="")setTimeout(()=>r.scrollIntoView({behavior:"smooth",block:"start"}),50);};
+$("icsUnut").onclick=()=>{let n=0;Object.keys(items).forEach(id=>{if(items[id].icsDate){const c=Object.assign({},items[id]);delete c.icsDate;items[id]=c;n++;}});
+  lsSave();render();renderGcal();renderGcalBadge();toast(n?n+" ödemenin takvim işareti temizlendi":"Temizlenecek işaret yok");};
 let gClearArm=false,gClearT=null;
 async function gcalKaldir(id){ // remove one item's event from the calendar and forget the link
   const x=items[id];if(!x||!x.gcal||!x.gcal.id)return;
@@ -1215,7 +1418,7 @@ function silGeriAl(id){
   const x=Object.assign({},copy);x.kat=x.kat||"diger";
   const geri=Object.assign({},copy);delete geri.gcal;
   remove(id);gcalSil(copy);
-  toast((x.kat==="dizi"?baslik(x)+" · "+(x.dizi||""):baslik(x))+" silindi",()=>save(id,geri));
+  toast((x.kat==="dizi"?baslik(x)+" · "+(x.dizi||""):baslik(x))+" silindi"+(copy.icsDate?" · Takvimdeki etkinliği Takvim uygulamasından sil":""),()=>save(id,geri));
 }
 
 /* ---------- breakdown ---------- */
@@ -1279,6 +1482,8 @@ function renderDetail(){
      (x.baslangic?'<div class="cl"><span>'+(x.kat==="dizi"?"Yayın tarihi":"Vade başlangıcı")+'</span><span>'+nice(x.baslangic)+'</span></div>':"")+
      (x.baslangic&&x.odeme?'<div class="cl"><span>Vade</span><span>'+diffDays(x.baslangic,x.odeme)+' gün</span></div>':"")+
      '<div class="cl"><span>Ödeme tarihi</span><span>'+GUN[parse(x.odeme).getDay()]+', '+nice(x.odeme)+'</span></div>'+notKural(x)+'</div>';
+  if(x.belgeNo||x.belgeTarih)h+='<div class="calc">'+(x.belgeNo?'<div class="cl"><span>Belge no</span><span>'+esc(x.belgeNo)+'</span></div>':"")+(x.belgeTarih?'<div class="cl"><span>Belge tarihi</span><span>'+nice(x.belgeTarih)+'</span></div>':"")+'</div>';
+  if(x.pdf)h+='<button class="btn plain" id="pdfAc">📄 Belgeyi aç</button>';
   if(!st.done&&x.odeme)h+='<button class="btn plain" id="icsOne">📅 '+(x.icsDate===x.odeme?"Takvimde ✓ · tekrar ekle":x.icsDate?"Takvimdeki tarihi güncelle":"Takvim'e ekle")+'</button>';
   if(mcpNs){
     const need=gIhtiyac(x);
@@ -1288,6 +1493,7 @@ function renderDetail(){
     } else h+='<button class="btn plain" id="gcalOne">📅 Google Takvim\'e ekle</button>';
   }
   $("detBody").innerHTML=h;
+  const pa=$("pdfAc");if(pa)pa.onclick=()=>pdfAc(detId,(raw.belgeNo||"belge")+".pdf");
   const ib=$("icsOne");if(ib)ib.onclick=()=>icsAc([[detId,Object.assign({kat:"diger"},items[detId])]],"alacak.ics").then(()=>renderDetail());
   const gb=$("gcalOne");if(gb&&!gb.disabled)gb.onclick=async()=>{gb.textContent="Ekleniyor…";gb.disabled=true;
     try{await gIsle(detId,Object.assign({kat:"diger"},items[detId]));toast("Google Takvim'e eklendi");}catch(e){toast(gHata(e));}
@@ -1329,7 +1535,7 @@ let F=null,editId=null,delArm=false,coklu={on:false,adet:4,aralik:"7"};
 const GIRIS={smm:[["brut","Brüt"],["net","Net (stopaj sonrası)"],["tahsil","Hesabıma geçecek"]],fatura:[["brut","KDV hariç"],["tahsil","Hesabıma geçecek"]]};
 const VADE=[0,15,30,45,60,90,120];
 const ARALIK=[["7","Haftalık"],["14","2 haftada bir"],["ay","Aylık"]];
-function lastTur(){try{return localStorage.getItem("alacaklar.tur")||"smm"}catch(e){return"smm"}}
+function lastTur(){if(sirketMi())return "fatura";try{return localStorage.getItem("alacaklar.tur")||"smm"}catch(e){return"smm"}}
 function sonDizi(){
   const L=Object.values(items).filter(x=>x.kat==="dizi");if(!L.length)return null;
   L.sort((a,b)=>(a.olusturma||"").localeCompare(b.olusturma||"")||(+a.bolum||0)-(+b.bolum||0));
@@ -1474,6 +1680,9 @@ $("saveBtn").onclick=()=>{
   if(dz){o.dizi=F.dizi.trim();o.bolum=isNaN(bNum)?null:bNum;if(F.seri)o.seri=F.seri;o.cuma=!!F.cuma;o.kdvAyri=F.kdvAyri!==false;}
   if(F.vg!=null&&!isNaN(F.vg))o.vadeGun=F.vg;
   if(F.ham)o.ham=F.ham;
+  ["belgeNo","belgeTarih","pdf","icsDate"].forEach(k=>{if(F[k]!=null)o[k]=F[k];});
+  const eski=editId?items[editId]:null; // exact document amounts stay only while the figures are untouched
+  if(eski&&eski.tutar===o.tutar&&eski.kdv===o.kdv&&eski.tevkifat===o.tevkifat&&eski.stopaj===o.stopaj&&eski.giris===o.giris)["kdvTL","tevkTL","stpTL"].forEach(k=>{if(eski[k]!=null)o[k]=eski[k];});
   const fin=x=>{const st=durum(x);x.alindi=st.done;x.alinmaTarihi=st.done?st.lastPay:null;return x;};
   fin(o);
   if(editId){
@@ -1512,7 +1721,194 @@ document.querySelectorAll(".ov").forEach(ov=>ov.addEventListener("click",e=>{if(
 $("addBtn").onclick=()=>{if(view==="dizi")openForm(null,"dizi");else open("pickOv");};
 $("pickOv").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;close("pickOv");setTimeout(()=>openForm(null,b.dataset.k),140);});
 
+/* ================= profiles ================= */
+function renderProfChip(){const p=prof();$("profAd").textContent=p.ad;$("profTur").textContent=TURAD[p.tur]||"";
+  if(sirketMi()){const d=document.querySelector('#pickOv [data-k="dizi"]');if(d)d.style.display="none";const t=document.querySelector('.tb[data-v="dizi"]');if(t)t.style.display="none";}}
+let pfEdit=false,pfSilArm=false;
+function renderProf(){
+  $("profList").innerHTML=PROF.liste.map(p=>'<button class="prow'+(p.id===PROF.aktif?" on":"")+'" data-pid="'+p.id+'"><span><b>'+esc(p.ad)+'</b><small>'+({sahis:"Şahıs · serbest meslek",as:"Anonim şirket",ltd:"Limited şirket"}[p.tur])+(p.vkn?" · "+esc(p.vkn):"")+'</small></span>'+(p.id===PROF.aktif?'<span class="ck">✓ açık</span>':"")+'</button>').join("");
+  pfEdit=false;pfSilArm=false;$("profFormLbl").textContent="Yeni profil";$("pfKaydet").textContent="Profili oluştur";$("pfAd").value="";$("pfVkn").value="";$("pfTur").value="sahis";$("pfErr").textContent="";
+  $("pfDuzenle").style.display="";$("pfSil").style.display=PROF.liste.length>1?"flex":"none";$("pfSil").textContent="Açık profili sil";
+}
+$("profBtn").onclick=()=>{renderProf();open("profOv");};
+$("profList").addEventListener("click",e=>{const b=e.target.closest("[data-pid]");if(!b||b.dataset.pid===PROF.aktif)return;PROF.aktif=b.dataset.pid;profKaydet();location.reload();});
+$("pfDuzenle").onclick=()=>{const p=prof();pfEdit=true;$("profFormLbl").textContent="Açık profili düzenle";$("pfKaydet").textContent="Değişikliği kaydet";$("pfAd").value=p.ad;$("pfTur").value=p.tur;$("pfVkn").value=p.vkn||"";$("pfDuzenle").style.display="none";$("pfAd").focus();};
+$("pfKaydet").onclick=()=>{
+  const ad=$("pfAd").value.trim(),tur=$("pfTur").value,vkn=$("pfVkn").value.replace(/\D/g,"");
+  if(!ad){$("pfErr").textContent="Profilin adını yaz.";return;}
+  if(vkn&&vkn.length!==10&&vkn.length!==11){$("pfErr").textContent="VKN 10, TCKN 11 hanelidir.";return;}
+  if(pfEdit){Object.assign(prof(),{ad,tur,vkn});}
+  else{const id="p"+Date.now().toString(36);PROF.liste.push({id,ad,tur,vkn});PROF.aktif=id;}
+  profKaydet();location.reload();
+};
+$("pfSil").onclick=()=>{
+  if(!pfSilArm){pfSilArm=true;$("pfSil").textContent="\""+prof().ad+"\" ve tüm kayıtları silinsin mi? Tekrar dokun";return;}
+  ["alacaklar.v1","alacaklar.ayar","alacaklar.gider"].forEach(k=>{try{localStorage.removeItem(pk(k))}catch(e){}});
+  PROF.liste=PROF.liste.filter(p=>p.id!==PROF.aktif);PROF.aktif=PROF.liste[0].id;profKaydet();location.reload();
+};
+renderProfChip();
+
+/* ================= stored PDFs (IndexedDB) ================= */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("alacaklarim-pdf",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function pdfKoy(id,buf){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction("f","readwrite");t.objectStore("f").put(buf,PROF.aktif+":"+id);t.oncomplete=res;t.onerror=()=>rej(t.error);});return true;}catch(e){return false;}}
+async function pdfAl(id){try{const d=await idb();return await new Promise((res,rej)=>{const r=d.transaction("f").objectStore("f").get(PROF.aktif+":"+id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){return null;}}
+async function pdfAc(id,ad){const b=await pdfAl(id);if(!b){toast("Belgenin PDF'i bu telefonda bulunamadı");return;}indir(ad.replace(/[^\w.\-]+/g,"_"),b,"application/pdf");}
+
+/* ================= reading e-Fatura / e-Arşiv / e-SMM PDFs ================= */
+let pdfjs=null;
+async function pdfSatirlar(buf){
+  if(!pdfjs){pdfjs=await import("./pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./pdf.worker.min.mjs";}
+  const doc=await pdfjs.getDocument({data:new Uint8Array(buf.slice(0))}).promise,L=[];
+  for(let p=1;p<=Math.min(doc.numPages,4);p++){
+    const tc=await (await doc.getPage(p)).getTextContent();
+    const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str}));
+    it.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const rows=[];let cur=null;
+    it.forEach(i=>{if(!cur||Math.abs(cur.y-i.y)>3){cur={y:i.y,it:[]};rows.push(cur);}cur.it.push(i);});
+    rows.forEach(r=>{r.it.sort((a,b)=>a.x-b.x);const segs=[];let last=null;
+      r.it.forEach(i=>{const gap=last?i.x-(last.x+last.w):1e9;if(last&&gap<30)segs[segs.length-1].text+=(gap>1?" ":"")+i.s;else segs.push({x:i.x,text:i.s});last=i;});
+      L.push({segs,text:segs.map(s=>s.text).join("  ")});});
+  }
+  return L;
+}
+const TRU=t=>String(t||"").toLocaleUpperCase("tr");
+const ADNORM=t=>TRU(t).replace(/İ/g,"I").replace(/[ÇĞÖŞÜ]/g,c=>({"Ç":"C","Ğ":"G","Ö":"O","Ş":"S","Ü":"U"}[c])).replace(/[^A-Z0-9 ]+/g," ").replace(/\b(A S|AS|ANONIM|SIRKETI|LIMITED|LTD|STI|VE|TIC|SAN)\b/g," ").split(/\s+/).filter(w=>w.length>1);
+function adBenzer(a,b){const A=ADNORM(a),B=new Set(ADNORM(b));if(!A.length||!B.size)return false;const n=A.filter(w=>B.has(w)).length;return n>=Math.min(2,A.length)&&n>=A.length*0.6;}
+function belgeCoz(L){
+  const U=L.map(l=>TRU(l.text)),ALL=U.join("\n"),AMT=/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)/;
+  const sat=(...labels)=>{for(const lb of labels){for(let i=0;i<U.length;i++){const p=U[i].indexOf(lb);if(p<0)continue;
+    let m=U[i].slice(p+lb.length).match(AMT);if(m)return num(m[0]);
+    if(U[i+1]&&!/[A-ZÇĞİÖŞÜ]{4,}/.test(U[i+1])){m=U[i+1].match(AMT);if(m)return num(m[0]);}}}return null;};
+  const o={smm:/SERBEST MESLEK MAKBUZU/.test(ALL)};
+  let m=ALL.match(/(?:FATURA NO|MAKBUZ NO|BELGE NO)\s*:?\s*([A-Z0-9]{16})\b/)||ALL.match(/\b([A-Z0-9]{3}20\d{11})\b/);o.no=m?m[1]:"";
+  m=ALL.match(/(?:FATURA TARİHİ|MAKBUZ TARİHİ|DÜZENLENME TARİHİ|DÜZENLEME TARİHİ)\s*:?\s*(\d{2})[-./](\d{2})[-./](\d{4})/)||ALL.match(/(?:^|\s)TARİH\s*:?\s*(\d{2})[-./](\d{2})[-./](\d{4})/m);
+  o.tarih=m?m[3]+"-"+m[2]+"-"+m[1]:"";
+  const dahil=sat("VERGİLER DAHİL TOPLAM TUTAR","VERGİLER DAHİL TOPLAM"),oden=sat("ÖDENECEK TUTAR","NET ALINAN","NET TAHSİLAT","TAHSİL EDİLEN TUTAR");
+  if(o.smm){
+    o.matrah=sat("BRÜT ÜCRET","MAL HİZMET TOPLAM TUTARI");o.stp=sat("STOPAJ")||0;
+    o.kdv=sat("HESAPLANAN KDV","KDV TUTARI","K.D.V");if(o.kdv==null&&dahil!=null&&o.matrah!=null)o.kdv=dahil-o.matrah;
+    o.tev=sat("KDV TEVKİFAT","TEVKİFAT TUTARI")||0;
+  } else {
+    let mat=sat("MAL HİZMET TOPLAM TUTARI","MAL/HİZMET TOPLAM TUTARI","TOPLAM TUTAR");const isk=sat("TOPLAM İSKONTO")||0;
+    if(mat!=null)mat-=isk;o.matrah=mat;
+    o.kdv=(dahil!=null&&mat!=null)?dahil-mat:sat("HESAPLANAN KDV");
+    o.tev=sat("HESAPLANAN KDV TEVKİFAT","KDV TEVKİFAT");if(o.tev==null)o.tev=(dahil!=null&&oden!=null&&dahil-oden>0.01)?dahil-oden:0;
+    o.stp=0;
+  }
+  o.oden=oden;o.dahil=dahil;
+  ["matrah","kdv","tev","stp"].forEach(k=>o[k]=o[k]==null?null:r2(o[k]));
+  // parties: issuer is printed above "SAYIN", the customer below it
+  const ilk=L.map(l=>(l.segs[0]&&l.segs[0].text||"").trim());
+  const si=ilk.findIndex(t=>/^SAYIN\b/.test(TRU(t)));
+  const DUR=/(^|[ .,])MAH([ .,]|ALLE)|CAD|SOK|SK\.|BULV|BLV|NO\s*:|KAPI|\d{3,}|TEL|WEB|E-POSTA|VERGİ|TÜRKİYE|\//;
+  const ad=(from,to)=>{const out=[];for(let i=from;i<to&&out.length<3;i++){const t=ilk[i],u=TRU(t);if(!t||/E-BELGE|^\d{2}[./]\d{2}[./]\d{4}|^SAYIN/.test(u)){if(out.length)break;continue;}if(DUR.test(u))break;out.push(t);}return out.join(" ").replace(/\s+/g," ").trim();};
+  const kn=t=>{const k=t.match(/(?:VKN|TCKN|VERGİ NO|VERGİ KİMLİK NO|T\.?C\.? KİMLİK NO)\s*:?\s*(\d{10,11})/);return k?k[1]:"";};
+  if(si>=0){o.satici=ad(0,si);o.alici=ad(si+1,L.length);o.saticiNo=kn(U.slice(0,si).join("\n"));o.aliciNo=kn(U.slice(si+1).join("\n"));}
+  else{o.satici=ad(0,Math.min(6,L.length));o.alici="";o.saticiNo=kn(ALL);o.aliciNo="";}
+  return o;
+}
+function yonBul(b){ // is the open profile the issuer (income) or the customer (expense)?
+  const p=prof();
+  if(p.vkn){if(b.saticiNo===p.vkn)return "gelir";if(b.aliciNo===p.vkn)return "gider";}
+  if(adBenzer(p.ad,b.satici))return "gelir";
+  if(adBenzer(p.ad,b.alici))return "gider";
+  return null;
+}
+
+/* ================= document review sheet ================= */
+let BL=null,pdfHedef="auto";
+function blYaz(){
+  const g=BL.yon==="gelir";
+  [...$("blYon").children].forEach(c=>c.classList.toggle("on",c.dataset.y===BL.yon));
+  [...$("blTur").children].forEach(c=>c.classList.toggle("on",c.dataset.t===BL.tur));
+  $("blTur").style.display=g?"flex":"none";$("blVadeGrp").style.display=g?"":"none";$("blDusGrp").style.display=g?"none":"";
+  $("blStpRow").style.display=(g&&BL.tur==="smm")?"flex":"none";$("blTevRow").style.display=g?"flex":"none";
+  $("blKimLbl").textContent=g?"Kime kesildi":"Kimden alındı";$("blMatLbl").textContent=(g&&BL.tur==="smm")?"Brüt ücret":"Matrah (KDV hariç)";
+  const mat=num($("blMat").value),kdv=num($("blKdv").value),tev=g?num($("blTev").value):0,stp=(g&&BL.tur==="smm")?num($("blStp").value):0,net=mat+kdv-tev-stp;
+  $("blOzet").innerHTML='<div class="cl"><span>'+(g&&BL.tur==="smm"?"Brüt ücret":"Matrah")+'</span><span>'+fmt(mat)+'</span></div><div class="cl"><span>+ KDV'+(mat>0?" (%"+(kdv/mat*100).toFixed(kdv/mat*100%1>0.05?1:0).replace(".",",")+")":"")+'</span><span>'+fmt(kdv)+'</span></div>'+
+    (tev>0?'<div class="cl minus"><span>− KDV tevkifatı</span><span>'+fmt(tev)+'</span></div>':"")+(stp>0?'<div class="cl minus"><span>− Stopaj</span><span>'+fmt(stp)+'</span></div>':"")+
+    '<div class="cl tot"><span>'+(g?"Hesabına geçecek":"Ödenen toplam")+'</span><span>'+fmt(net)+'</span></div>'+
+    (BL.oden!=null&&Math.abs(BL.oden-net)>0.05?'<div class="cl info"><span class="late">Belgede yazan ödenecek tutar '+fmt(BL.oden)+'; yukarıdaki rakamları kontrol et</span><span></span></div>':"");
+  $("blHint").textContent=g?(sirketMi()?"Kaydedince alacak listene eklenir; KDV ve kurumlar vergisi hesabına belge tarihine göre girer.":"Kaydedince alacak listene eklenir; parayı aldığını işaretlediğinde gelir vergisi hesabına girer.")
+    :"Gider olarak kaydedilir, alacak listesine eklenmez. Anahtarı açarsan matrahtan ve KDV'den düşülür.";
+}
+function belgeAc(b,buf,dosyaAdi){
+  const p=prof();let yon=yonBul(b),warn="";
+  if(pdfHedef==="gider"&&!yon)yon="gider";
+  const diger=PROF.liste.find(q=>q.id!==p.id&&((q.vkn&&q.vkn===b.saticiNo)||adBenzer(q.ad,b.satici)));
+  if(!b.matrah&&!b.no)warn="Bu PDF'ten metin okunamadı (taranmış ya da resim olabilir). Bilgileri elle gir.";
+  else if(!yon)warn=(diger?"Bu belgeyi \""+diger.ad+"\" kesmiş görünüyor; o profilin geliri olabilir. ":"Belgedeki taraflar \""+p.ad+"\" profiliyle eşleşmedi. ")+"Gelir mi gider mi olduğunu aşağıdan sen seç. Profiline VKN/TCKN yazarsan bundan sonra kendiliğinden anlaşılır.";
+  BL={yon:yon||"gelir",tur:b.smm?"smm":(sirketMi()?"fatura":(yon==="gelir"&&!b.smm?"fatura":"fatura")),oden:b.oden,b,buf,dosyaAdi};
+  $("blWarn").innerHTML=warn?'<div class="warn"></div>':"";if(warn)$("blWarn").firstChild.textContent=warn;
+  $("blKim").value=BL.yon==="gelir"?(b.alici||""):(b.satici||"");$("blAcik").value="";$("blNo").value=b.no||"";$("blTarih").value=b.tarih||toStr(today());
+  const bf=n=>n?(+n).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}):"0";
+  $("blMat").value=b.matrah?bf(b.matrah):"";$("blKdv").value=bf(b.kdv);$("blTev").value=bf(b.tev);$("blStp").value=bf(b.stp);
+  $("blVade").value="30";$("blDus").checked=false;$("blErr").textContent="";
+  blYaz();open("belgeOv");$("belgeOv").querySelector(".sheet").scrollTop=0;
+}
+$("blYon").addEventListener("click",e=>{const c=e.target.closest("button");if(!c)return;const eski=BL.yon;BL.yon=c.dataset.y;
+  if(eski!==BL.yon)$("blKim").value=BL.yon==="gelir"?(BL.b.alici||""):(BL.b.satici||"");blYaz();});
+$("blTur").addEventListener("click",e=>{const c=e.target.closest("button");if(!c)return;BL.tur=c.dataset.t;blYaz();});
+["blMat","blKdv","blTev","blStp"].forEach(id=>$(id).addEventListener("input",blYaz));
+$("blKaydet").onclick=async()=>{
+  const g=BL.yon==="gelir",mat=r2(num($("blMat").value)),kdv=r2(num($("blKdv").value)),tarih=$("blTarih").value,no=$("blNo").value.trim(),kim=$("blKim").value.trim();
+  if(!(mat>0)){$("blErr").textContent="Tutarı yaz.";return;}
+  if(!tarih){$("blErr").textContent="Belge tarihini seç.";return;}
+  if(no&&(Object.values(items).some(x=>x.belgeNo===no)||giderler.some(x=>x.no===no))){$("blErr").textContent="Bu belge ("+no+") zaten kayıtlı.";return;}
+  const p=prof(),b=BL.b; // remember the profile's tax number once the names agree
+  if(!p.vkn){const kn=g?b.saticiNo:b.aliciNo,adx=g?b.satici:b.alici;if(kn&&adBenzer(p.ad,adx)){p.vkn=kn;profKaydet();}}
+  const id=newId();let pdfOk=false;if(BL.buf)pdfOk=await pdfKoy(id,BL.buf);
+  if(g){
+    const tev=r2(num($("blTev").value)),stp=BL.tur==="smm"?r2(num($("blStp").value)):0,ro=kdv/mat*100,oran=[0,1,10,20].reduce((a,c)=>Math.abs(c-ro)<Math.abs(a-ro)?c:a);
+    const vade=Math.max(0,parseInt($("blVade").value,10)||0);
+    const o={kat:"diger",tur:BL.tur,giris:"brut",tutar:mat,kdv:oran,kdvTL:kdv,tevkifat:kdv>0?Math.round(tev/kdv*10):0,tevkTL:tev,stopaj:BL.tur==="smm"&&stp>0,
+      musteri:kim,aciklama:$("blAcik").value.trim(),baslangic:tarih,vadeGun:vade,odeme:addDays(tarih,vade),belgeNo:no,belgeTarih:tarih,tahsilatlar:[],alindi:false,alinmaTarihi:null,olusturma:new Date().toISOString()};
+    if(BL.tur==="smm")o.stpTL=stp;if(pdfOk)o.pdf=true;
+    save(id,o);toast((kim||"Belge")+" alacaklara eklendi");
+  } else {
+    giderler.push({id,tarih,satici:kim,no,aciklama:$("blAcik").value.trim(),matrah:mat,kdv,toplam:r2(mat+kdv),dus:$("blDus").checked,pdf:pdfOk});
+    giderKaydet();toast((kim||"Gider")+" giderlere eklendi");
+  }
+  close("belgeOv");if($("vergiOv").classList.contains("show"))renderVergi();
+};
+$("pdfPick").onclick=()=>{pdfHedef="auto";$("pdfDosya").click();close("pickOv");};
+$("giderPdf").onclick=()=>{pdfHedef="gider";$("pdfDosya").click();};
+$("pdfDosya").onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  toast("Belge okunuyor…");let buf=null,b={};
+  try{buf=await f.arrayBuffer();b=belgeCoz(await pdfSatirlar(buf));}catch(err){b={};}
+  belgeAc(b,buf,f.name);
+};
+
+/* ================= expenses, withholding, stamp duty ================= */
+$("giderList").addEventListener("change",e=>{const c=e.target.closest("[data-gdus]");if(!c)return;const g=giderler.find(x=>x.id===c.dataset.gdus);if(g){g.dus=c.checked;giderKaydet();renderVergi();}});
+$("giderList").addEventListener("click",e=>{
+  const pd=e.target.closest("[data-gpdf]");if(pd){e.preventDefault();const g=giderler.find(x=>x.id===pd.dataset.gpdf);pdfAc(pd.dataset.gpdf,((g&&g.no)||"gider")+".pdf");return;}
+  const s=e.target.closest("[data-gsil]");if(!s)return;
+  if(!s.dataset.arm){s.dataset.arm="1";s.textContent="Sil?";s.style.cssText+="width:auto;padding:0 10px;border-radius:99px;background:var(--red-soft);color:var(--red);flex:0 0 auto";return;}
+  giderler=giderler.filter(x=>x.id!==s.dataset.gsil);giderKaydet();renderVergi();});
+$("muhEkle").onclick=()=>{const brut=r2(num($("muhBrut").value));if(!(brut>0)){toast("Brüt tutarı yaz");return;}
+  ayar.muhtasar=(ayar.muhtasar||[]).concat([{id:newId(),ay:$("muhAy").value,tur:$("muhTur").value,brut}]);$("muhBrut").value="";ayarKaydet();renderVergi();};
+$("muhList").addEventListener("click",e=>{const s=e.target.closest("[data-msil]");if(!s)return;ayar.muhtasar=(ayar.muhtasar||[]).filter(m=>m.id!==s.dataset.msil);ayarKaydet();renderVergi();});
+function damgaYaz(){const t=num($("dmTutar").value),o=+$("dmTur").value;if(!(t>0)){$("dmSonuc").textContent="";return;}
+  const az=DAMGA_AZAMI[vYil]||DAMGA_AZAMI[2026],v=Math.min(t*o/1000,az);
+  $("dmSonuc").textContent="Damga vergisi: "+fmt(v)+(t*o/1000>az?" (azami tutar uygulandı)":"")+" · her nüsha için ayrı ödenir; kimin ödeyeceğini sözleşme belirler.";}
+$("dmTutar").addEventListener("input",damgaYaz);$("dmTur").onchange=damgaYaz;
+
 init();
+
+/* iOS: after the keyboard closes the page can stay shifted, dragging the pinned bar with it. Snap it back. */
+(function(){
+  const inField=()=>{const a=document.activeElement;return a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);};
+  const geriAl=()=>{if(inField())return;if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}};
+  document.addEventListener("focusout",()=>setTimeout(geriAl,60),true);
+  window.addEventListener("scroll",()=>{if(!inField())geriAl();},{passive:true});
+  if(window.visualViewport){
+    const vv=window.visualViewport;
+    const kontrol=()=>{const klavye=vv.height<window.innerHeight*0.8;document.getElementById("tabbar").style.visibility=klavye?"hidden":"";if(!klavye)setTimeout(geriAl,60);};
+    vv.addEventListener("resize",kontrol);vv.addEventListener("scroll",()=>{if(!inField())geriAl();});
+  }
+})();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
