@@ -1966,7 +1966,11 @@ init();
   }
 })();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  const eski=!!navigator.serviceWorker.controller;let yeniledi=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(eski&&!yeniledi){yeniledi=true;location.reload();}});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{});});}).catch(()=>{});
+}
 })();
 </script>
 </body>
