@@ -440,7 +440,7 @@ details.tax[open] summary:after{content:"Gizle"}
   <div class="sheet">
     <div class="grab"></div>
     <div class="sh-top"><span style="width:56px"></span><h2>Resmi Tatiller</h2><button class="link" data-close>Bitti</button></div>
-    <div class="hint" style="padding-top:2px">Dizi ödemeleri vadeden sonraki ilk cumaya yazılır. O cuma resmi tatilse bir sonraki cumaya kayar; sonraki bölümler de sırayla takip eden cumalara geçer.</div>
+    <div class="hint" style="padding-top:2px">Dizi ödemeleri vadeden sonraki ilk ödeme gününe yazılır (günü Dizi sekmesinin altından seçersin). O gün resmi tatilse bir hafta sonraya kayar; sonraki bölümler de sırayla takip eden haftalara geçer.</div>
     <div id="tatilList"></div>
     <div class="glabel">Tatil ekle</div>
     <div class="grp">
@@ -577,7 +577,7 @@ details.tax[open] summary:after{content:"Gizle"}
       <div class="chips" id="vadeChips"></div>
       <div class="f"><label>Vade (gün)</label><input id="vadeGun" inputmode="numeric" placeholder="—"></div>
       <div class="f"><label>Ödeme tarihi</label><input type="date" id="odeme"></div>
-      <div class="f dz-only"><label>Haftanın cumasına ayarla</label><label class="sw"><input type="checkbox" id="cuma"><span></span></label></div>
+      <div class="f dz-only"><label>Ödeme günü</label><select id="odGun"><option value="0">Vade günü (ayarlama)</option><option value="1">Pazartesi</option><option value="2">Salı</option><option value="3">Çarşamba</option><option value="4">Perşembe</option><option value="5">Cuma</option></select></div>
       <div class="preview dz-only" id="cumaHint" style="padding-top:0"></div>
     </div>
 
@@ -748,12 +748,12 @@ async function init(){
     let ilk=true;
     store.col.onSnapshot(snap=>{const n={};snap.docs.forEach(d=>{if(!d.exists)return;if(d.id==="_ayarlar"){ayar=Object.assign({tatiller:[]},d.data());return;}if(d.id[0]==="_")return;n[d.id]=d.data();});
       items=n;render();if(detId&&$("detOv").classList.contains("show"))renderDetail();
-      if(ilk&&!snap.metadata.fromCache){ilk=false;const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi cuma/tatil kuralına göre güncellendi");kdvPlanla();}},
+      if(ilk&&!snap.metadata.fromCache){ilk=false;const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi ödeme günü/tatil kuralına göre güncellendi");kdvPlanla();}},
       ()=>showBanner("Senkron durdu. Sayfayı yenile."));
   } else {
     mode="local";items=lsLoad();try{ayar=Object.assign({tatiller:[]},JSON.parse(localStorage.getItem(pk("alacaklar.ayar"))||"{}"));}catch(e){}
     setSync(true,"Bu telefonda saklanıyor");render();
-    const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi cuma/tatil kuralına göre güncellendi");kdvPlanla();
+    const c=tumunuDuzenle();if(c)toast(c+" dizi ödemesi ödeme günü/tatil kuralına göre güncellendi");kdvPlanla();
   }
 }
 
@@ -886,7 +886,8 @@ function renderDizi(arr){
       '<div class="list" style="margin-bottom:18px">'+L.map(x=>rowHtml(x,true)).join("")+'</div>'+
       (K.length?'<div class="glabel">KDV alacakları · aylık</div><div class="list" style="margin-bottom:10px">'+K.map(x=>rowHtml(x,true)).join("")+'</div>':"")+
       '<div class="kdvset">KDV ödemesi: ayın <select data-kg>'+[...Array(31)].map((_,i)=>'<option value="'+(i+1)+'"'+((+ayar.kdvGun||28)===i+1?" selected":"")+'>'+(i+1)+'</option>').join("")+
-      '</select> günü,<select data-ka>'+[["0","aynı ay"],["1","1 ay sonra"],["2","2 ay sonra"],["3","3 ay sonra"]].map(o=>'<option value="'+o[0]+'"'+(String(ayar.kdvAy!=null?ayar.kdvAy:1)===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div><div style="height:12px"></div>';
+      '</select> günü,<select data-ka>'+[["0","aynı ay"],["1","1 ay sonra"],["2","2 ay sonra"],["3","3 ay sonra"]].map(o=>'<option value="'+o[0]+'"'+(String(ayar.kdvAy!=null?ayar.kdvAy:1)===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>'+
+      '<div class="kdvset">Bölüm ödeme günü: <select data-og>'+[1,2,3,4,5].map(g=>'<option value="'+g+'"'+(gunOf(ayar)===g?" selected":"")+'>'+GUN[g]+'</option>').join("")+'</select> <span>· bekleyen tüm bölümlere uygulanır</span></div><div style="height:12px"></div>';
   }).join("");
 }
 
@@ -936,6 +937,12 @@ $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if
   if(!el){const all=[...document.querySelectorAll(".month")].filter(m=>m.id.slice(2)>=k);el=all[0];}
   if(el)el.scrollIntoView({behavior:"smooth",block:"start"});});
 $("diziView").addEventListener("change",e=>{
+  const og=e.target.closest("[data-og]");
+  if(og){ // move every unpaid episode to the chosen weekday in one go
+    const gn=+og.value;ayar.odGun=gn;ayarKaydet();
+    Object.keys(items).forEach(id=>{const x=items[id];if(x.kat==="dizi"&&!durum(x).done)items[id]=Object.assign({},x,{cuma:true,odGun:gn});});
+    const n=Object.values(items).filter(x=>x.kat==="dizi"&&!durum(x).done).length;
+    lsSave();tumunuDuzenle();render();kdvPlanla();toast(n?n+" bekleyen bölüm "+GUNE[gn]+" alındı":"Yeni bölümler "+GUNE[gn]+" yazılacak");return;}
   const g=e.target.closest("[data-kg]"),a=e.target.closest("[data-ka]");if(!g&&!a)return;
   if(g)ayar.kdvGun=+g.value;if(a)ayar.kdvAy=+a.value;ayarKaydet();kdvSenk();toast("KDV ödeme günleri güncellendi");
 });
@@ -960,10 +967,12 @@ function tatil(s){
   if(DINI[s])return DINI[s];
   const md=s.slice(5);const f=SABIT.find(h=>h[0]===md);return f?f[1]:null;
 }
-function ilkCuma(s){const d=parse(s);const add=(5-d.getDay()+7)%7;d.setDate(d.getDate()+add);return toStr(d);}
+const GUNE={1:"pazartesiye",2:"salıya",3:"çarşambaya",4:"perşembeye",5:"cumaya"};
+const gunOf=x=>(+x.odGun>=1&&+x.odGun<=5)?+x.odGun:5; // chosen payment weekday, Friday unless set
+function ilkCuma(s,g){g=g||5;const d=parse(s);const add=(g-d.getDay()+7)%7;d.setDate(d.getDate()+add);return toStr(d);}
 // first Friday on/after raw, skipping holiday Fridays; returns {d, atlanan:[{tarih,ad}]}
-function odemeGunu(raw){
-  let d=ilkCuma(raw);const atl=[];let g=0;
+function odemeGunu(raw,gun){
+  let d=ilkCuma(raw,gun);const atl=[];let g=0;
   while(tatil(d)&&g++<10){atl.push({tarih:d,ad:tatil(d)});d=addDays(d,7);}
   return {d,atl};
 }
@@ -975,8 +984,8 @@ function siraDuzenle(map,name){
   let prev=null;const out=[];
   for(const[id,x]of L){
     if(durum(x).done||!x.cuma){if(x.odeme&&(!prev||x.odeme>prev))prev=x.odeme;continue;}
-    let d=odemeGunu(hamOf(x)).d;
-    if(prev&&d<=prev)d=odemeGunu(addDays(prev,1)).d;
+    let d=odemeGunu(hamOf(x),gunOf(x)).d;
+    if(prev&&d<=prev)d=odemeGunu(addDays(prev,1),gunOf(x)).d;
     if(d!==x.odeme)out.push([id,Object.assign({},x,{odeme:d})]);
     prev=d;
   }
@@ -1044,9 +1053,9 @@ function renderTatil(){
   const keys=Object.keys(all).filter(k=>k>=addDays(T,-60)).sort();
   const byY={};keys.forEach(k=>(byY[k.slice(0,4)]=byY[k.slice(0,4)]||[]).push(k));
   $("tatilList").innerHTML=Object.keys(byY).map(y=>'<div class="glabel">'+y+'</div><div class="grp">'+byY[y].map(k=>{
-    const d=parse(k),fri=d.getDay()===5,h=all[k];
+    const d=parse(k),fri=d.getDay()===gunOf(ayar),h=all[k];
     return '<div class="hol'+(fri?" fri":"")+(k<T?" past":"")+'"><div class="dt"><b>'+d.getDate()+'</b><span>'+AYK[d.getMonth()]+'</span></div>'+
-      '<div class="nm">'+esc(h.ad)+'<small class="'+(fri?"w":"")+'">'+GUN[d.getDay()]+(fri?" · bu cumaki ödeme bir hafta kayar":"")+(h.ozel?" · senin eklediğin":"")+'</small></div>'+
+      '<div class="nm">'+esc(h.ad)+'<small class="'+(fri?"w":"")+'">'+GUN[d.getDay()]+(fri?" · bu günkü ödeme bir hafta kayar":"")+(h.ozel?" · senin eklediğin":"")+'</small></div>'+
       (h.ozel?'<button class="x" data-tdel="'+k+'" style="border:0;background:var(--line);color:var(--sub);width:26px;height:26px;border-radius:50%;cursor:pointer">✕</button>':"")+'</div>';
   }).join("")+'</div>').join("");
 }
@@ -1538,10 +1547,10 @@ function renderDetail(){
 }
 function notKural(x){
   if(x.kat!=="dizi"||!x.cuma)return "";
-  const raw=hamOf(x),og=odemeGunu(raw);let t=[];
-  if(raw!==ilkCuma(raw))t.push("Vade "+GUN[parse(raw).getDay()]+" "+niceS(raw)+" → sonraki cuma");
+  const gn=gunOf(x),raw=hamOf(x),og=odemeGunu(raw,gn);let t=[];
+  if(raw!==ilkCuma(raw,gn))t.push("Vade "+GUN[parse(raw).getDay()]+" "+niceS(raw)+" → sonraki "+GUN[gn].toLocaleLowerCase("tr"));
   og.atl.forEach(a=>t.push(niceS(a.tarih)+" resmi tatil ("+a.ad+"), bir hafta kaydı"));
-  if(x.odeme>og.d)t.push("Önceki bölümden sonraki cumaya sıralandı");
+  if(x.odeme>og.d)t.push("Önceki bölümden sonraki "+GUNE[gn]+" sıralandı");
   return t.length?'<div class="cl info"><span>'+esc(t.join(" · "))+'</span><span></span></div>':"";
 }
 function fmtIn(n){return n?(+n).toLocaleString("tr-TR",{maximumFractionDigits:2}):"";}
@@ -1571,7 +1580,7 @@ function partiTarihleri(n){ // dates for a batch, queued onto successive valid F
   for(let i=0;i<n;i++){
     const r=hamOdeme(i);
     if(!cumaKural()){out.push(r);continue;}
-    let d=odemeGunu(r).d; if(prev&&d<=prev)d=odemeGunu(addDays(prev,1)).d;
+    let d=odemeGunu(r,gunOf(F)).d; if(prev&&d<=prev)d=odemeGunu(addDays(prev,1),gunOf(F)).d;
     out.push(d);prev=d;
   }
   return out;
@@ -1590,11 +1599,11 @@ function kaydir(s,i,ar){
 function openForm(id,kat){
   editId=id||null;delArm=false;
   const T=toStr(today()),base=id?items[id]:null;
-  if(base){F=Object.assign({},base);F.kat=F.kat||"diger";F.cuma=!!base.cuma;
+  if(base){F=Object.assign({},base);F.kat=F.kat||"diger";F.cuma=!!base.cuma;F.odGun=gunOf(base);
     F.vg=base.vadeGun!=null?base.vadeGun:((base.baslangic&&base.odeme)?diffDays(base.baslangic,base.odeme):null);F.ham=base.ham||(F.cuma?null:base.odeme);}
   else{
     F={kat:kat||"diger",tur:kat==="reklam"?"fatura":kat==="dizi"?"smm":lastTur(),giris:"brut",tutar:"",kdv:20,stopaj:true,tevkifat:0,
-       musteri:"",aciklama:"",dizi:"",bolum:"",baslangic:T,vg:30,cuma:kat==="dizi",tahsilatlar:[]};
+       musteri:"",aciklama:"",dizi:"",bolum:"",baslangic:T,vg:30,cuma:kat==="dizi"&&ayar.odGun!==0,odGun:gunOf(ayar),tahsilatlar:[]};
     if(F.kat==="dizi"){
       const s=sonDizi();
       if(s){F.dizi=s.dizi||"";F.musteri=s.musteri||"";F.bolum=s.maxB?String(s.maxB+1):"";
@@ -1613,7 +1622,7 @@ function openForm(id,kat){
   $("dizi").value=F.dizi||"";$("bolum").value=F.bolum!=null?F.bolum:"";
   $("tutar").value=F.tutar?fmtIn(num(F.tutar)):"";
   $("kdv").value=String(F.kdv);$("tevkifat").value=String(F.tevkifat||0);$("stopaj").checked=!!F.stopaj;
-  $("baslangic").value=F.baslangic||"";$("cuma").checked=!!F.cuma;
+  $("baslangic").value=F.baslangic||"";$("odGun").value=F.cuma?String(gunOf(F)):"0";
   if(base&&F.cuma&&F.vg==null)F.ham=base.ham||base.odeme;
   if(!base||F.vg!=null)hesapOdeme();else{$("odeme").value=F.odeme||"";$("vadeGun").value="";}
   $("formErr").textContent="";
@@ -1649,8 +1658,8 @@ function syncForm(){
   const cur=F.vg!=null?F.vg:null;
   const ch=$("cumaHint");
   if(dz&&F.cuma&&F.ham&&F.odeme){
-    const og=odemeGunu(F.ham);
-    let t=F.ham===ilkCuma(F.ham)?"Vade cumaya denk geliyor ("+niceS(F.ham)+")":"Vade "+GUN[parse(F.ham).getDay()]+" "+niceS(F.ham)+" → sonraki cuma "+niceS(ilkCuma(F.ham));
+    const gn=gunOf(F),og=odemeGunu(F.ham,gn);
+    let t=F.ham===ilkCuma(F.ham,gn)?"Vade "+GUNE[gn]+" denk geliyor ("+niceS(F.ham)+")":"Vade "+GUN[parse(F.ham).getDay()]+" "+niceS(F.ham)+" → sonraki "+GUN[gn].toLocaleLowerCase("tr")+" "+niceS(ilkCuma(F.ham,gn));
     og.atl.forEach(a=>t+=" · "+niceS(a.tarih)+" resmi tatil ("+a.ad+"), bir hafta kaydı");
     t+=" → ödeme "+GUN[parse(F.odeme).getDay()]+" "+nice(F.odeme);
     ch.textContent=t;
@@ -1680,7 +1689,7 @@ $("vadeGun").oninput=e=>{const g=parseInt(e.target.value,10);F.vg=isNaN(g)?null:
   if(F.baslangic&&F.vg!=null){F.ham=hamOdeme(0);F.odeme=odemeFor(0);$("odeme").value=F.odeme;}syncForm();};
 $("odeme").onchange=e=>{F.vg=null;F.ham=e.target.value;hesapOdeme();
   if(F.baslangic&&F.odeme)$("vadeGun").value=diffDays(F.baslangic,F.odeme);syncForm();};
-$("cuma").onchange=e=>{F.cuma=e.target.checked;if(!F.ham)F.ham=F.odeme;hesapOdeme();syncForm();};
+$("odGun").onchange=e=>{const g=+e.target.value;F.cuma=g>0;if(g>0)F.odGun=g;if(!F.ham)F.ham=F.odeme;hesapOdeme();syncForm();};
 $("vadeChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(!F.baslangic){F.baslangic=toStr(today());$("baslangic").value=F.baslangic;}
   F.vg=+b.dataset.v;hesapOdeme();syncForm();});
@@ -1694,7 +1703,7 @@ $("saveBtn").onclick=()=>{
     musteri:(F.musteri||"").trim(),aciklama:(F.aciklama||"").trim(),baslangic:F.baslangic||null,odeme:F.odeme,
     tahsilatlar:Array.isArray(F.tahsilatlar)?F.tahsilatlar:(F.alindi?pays(F).map(p=>Object.assign({},p,{id:newId()})):[]),
     olusturma:F.olusturma||new Date().toISOString()};
-  if(dz){o.dizi=F.dizi.trim();o.bolum=isNaN(bNum)?null:bNum;if(F.seri)o.seri=F.seri;o.cuma=!!F.cuma;o.kdvAyri=F.kdvAyri!==false;}
+  if(dz){o.dizi=F.dizi.trim();o.bolum=isNaN(bNum)?null:bNum;if(F.seri)o.seri=F.seri;o.cuma=!!F.cuma;o.odGun=gunOf(F);o.kdvAyri=F.kdvAyri!==false;}
   if(F.vg!=null&&!isNaN(F.vg))o.vadeGun=F.vg;
   if(F.ham)o.ham=F.ham;
   ["belgeNo","belgeTarih","pdf","icsDate"].forEach(k=>{if(F[k]!=null)o[k]=F[k];});
@@ -1782,7 +1791,7 @@ $("tasiList").addEventListener("click",async e=>{
   delete o.stpTL;delete o.icsDate;
   if(x.kat==="dizi"){ // episode fields only make sense in a personal profile
     if(sirket){o.kat="diger";o.aciklama=[(x.dizi||""),(x.bolum!=null?x.bolum+". Bölüm":""),x.aciklama||""].filter(Boolean).join(" · ");
-      ["dizi","bolum","seri","cuma","kdvAyri","ham"].forEach(k=>delete o[k]);}
+      ["dizi","bolum","seri","cuma","odGun","kdvAyri","ham"].forEach(k=>delete o[k]);}
   }
   const st=durum(o);o.alindi=st.done;o.alinmaTarihi=st.done?st.lastPay:null;
   let T={};try{T=JSON.parse(localStorage.getItem(pkOf(hedef.id,"alacaklar.v1"))||"{}")}catch(_){}
