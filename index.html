@@ -440,7 +440,7 @@ details.tax[open] summary:after{content:"Gizle"}
   <div class="sheet">
     <div class="grab"></div>
     <div class="sh-top"><span style="width:56px"></span><h2>Resmi Tatiller</h2><button class="link" data-close>Bitti</button></div>
-    <div class="hint" style="padding-top:2px">Dizi ödemeleri vadeden sonraki ilk ödeme gününe yazılır (günü Dizi sekmesinin altından seçersin). O gün resmi tatilse bir hafta sonraya kayar; sonraki bölümler de sırayla takip eden haftalara geçer.</div>
+    <div class="hint" style="padding-top:2px">Dizi ödemeleri vadenin denk geldiği haftanın ödeme gününe yazılır (günü Dizi sekmesinin altından seçersin); vade hafta sonuna gelirse sonraki haftaya geçer. O gün resmi tatilse bir hafta sonraya kayar; sonraki bölümler de sırayla takip eden haftalara geçer.</div>
     <div id="tatilList"></div>
     <div class="glabel">Tatil ekle</div>
     <div class="grp">
@@ -969,7 +969,7 @@ function tatil(s){
 }
 const GUNE={1:"pazartesiye",2:"salıya",3:"çarşambaya",4:"perşembeye",5:"cumaya"};
 const gunOf=x=>(+x.odGun>=1&&+x.odGun<=5)?+x.odGun:5; // chosen payment weekday, Friday unless set
-function ilkCuma(s,g){g=g||5;const d=parse(s);const add=(g-d.getDay()+7)%7;d.setDate(d.getDate()+add);return toStr(d);}
+function ilkCuma(s,g){g=g||5;const d=parse(s);const w=d.getDay();const pzt=w===0?1:w===6?2:1-w;d.setDate(d.getDate()+pzt+g-1);return toStr(d);}
 // first Friday on/after raw, skipping holiday Fridays; returns {d, atlanan:[{tarih,ad}]}
 function odemeGunu(raw,gun){
   let d=ilkCuma(raw,gun);const atl=[];let g=0;
@@ -1548,7 +1548,7 @@ function renderDetail(){
 function notKural(x){
   if(x.kat!=="dizi"||!x.cuma)return "";
   const gn=gunOf(x),raw=hamOf(x),og=odemeGunu(raw,gn);let t=[];
-  if(raw!==ilkCuma(raw,gn))t.push("Vade "+GUN[parse(raw).getDay()]+" "+niceS(raw)+" → sonraki "+GUN[gn].toLocaleLowerCase("tr"));
+  if(raw!==ilkCuma(raw,gn))t.push("Vade "+GUN[parse(raw).getDay()]+" "+niceS(raw)+" → o haftanın "+GUN[gn].toLocaleLowerCase("tr"));
   og.atl.forEach(a=>t.push(niceS(a.tarih)+" resmi tatil ("+a.ad+"), bir hafta kaydı"));
   if(x.odeme>og.d)t.push("Önceki bölümden sonraki "+GUNE[gn]+" sıralandı");
   return t.length?'<div class="cl info"><span>'+esc(t.join(" · "))+'</span><span></span></div>':"";
@@ -1659,7 +1659,7 @@ function syncForm(){
   const ch=$("cumaHint");
   if(dz&&F.cuma&&F.ham&&F.odeme){
     const gn=gunOf(F),og=odemeGunu(F.ham,gn);
-    let t=F.ham===ilkCuma(F.ham,gn)?"Vade "+GUNE[gn]+" denk geliyor ("+niceS(F.ham)+")":"Vade "+GUN[parse(F.ham).getDay()]+" "+niceS(F.ham)+" → sonraki "+GUN[gn].toLocaleLowerCase("tr")+" "+niceS(ilkCuma(F.ham,gn));
+    let t=F.ham===ilkCuma(F.ham,gn)?"Vade "+GUNE[gn]+" denk geliyor ("+niceS(F.ham)+")":"Vade "+GUN[parse(F.ham).getDay()]+" "+niceS(F.ham)+" → o haftanın "+GUN[gn].toLocaleLowerCase("tr")+" "+niceS(ilkCuma(F.ham,gn));
     og.atl.forEach(a=>t+=" · "+niceS(a.tarih)+" resmi tatil ("+a.ad+"), bir hafta kaydı");
     t+=" → ödeme "+GUN[parse(F.odeme).getDay()]+" "+nice(F.odeme);
     ch.textContent=t;
